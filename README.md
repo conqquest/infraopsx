@@ -385,3 +385,10 @@ Retained resources and ongoing cost warnings:
 | **GitHub OIDC authentication fails** | Confirm `github.owner`, `github.repository`, and `main` branch match the IAM trust policy `repo:<owner>/<repo>:environment:<env>`, the GitHub Environment (`dev`/`test`/`prod`) sets `AWS_ROLE_ARN` and `AWS_ACCOUNT_ID`, and `id-token: write` permission is enabled on the job. |
 
 Additional reference guides: [docs/CLI-GUIDE.md](docs/CLI-GUIDE.md) · [docs/SECURITY.md](docs/SECURITY.md) · [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+
+
+## Architecture Documentation
+
+[System Architecture](docs/architecture.md)
+
+Includes infrastructure architecture, AWS three-tier deployment, CI/CD pipeline, remote state management, security and monitoring.
