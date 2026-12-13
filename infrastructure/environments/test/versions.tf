@@ -5,10 +5,11 @@ terraform {
     random = { source = "hashicorp/random", version = ">= 3.6, < 4.0" }
   }
   backend "s3" {
-    key          = "infraopsx/test/terraform.tfstate"
-    region       = "ap-south-1"
-    encrypt      = true
-    use_lockfile = true
+    key            = "infraopsx/test/terraform.tfstate"
+    region         = "ap-south-1"
+    encrypt        = true
+    use_lockfile   = true
+    dynamodb_table = "infraopsx-tf-locks"
   }
 }
 provider "aws" {
