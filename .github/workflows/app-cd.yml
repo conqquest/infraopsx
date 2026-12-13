@@ -17,7 +17,7 @@ jobs:
   deploy-dev:
     name: Build, scan, and deploy Dev
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    if: ${{ vars.ENABLE_AWS_CD == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
     environment: dev
     permissions:
       contents: read
@@ -82,7 +82,7 @@ jobs:
     name: Build, scan, and deploy Test
     needs: deploy-dev
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    if: ${{ vars.ENABLE_AWS_CD == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
     environment: test
     permissions:
       contents: read
@@ -139,7 +139,7 @@ jobs:
     name: Build, scan, and deploy Prod (protected environment)
     needs: deploy-test
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    if: ${{ vars.ENABLE_AWS_CD == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository }}
     environment: prod
     permissions:
       contents: read
