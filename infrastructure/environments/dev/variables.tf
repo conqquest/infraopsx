@@ -11,7 +11,10 @@ variable "environment" {
 
   }
 }
-variable "app_image_uri" { type = string }
+variable "app_image_uri" {
+  type    = string
+  default = null
+}
 variable "ami_id" { type = string }
 variable "aws_account_id" { type = string }
 variable "alarm_email" {
@@ -23,6 +26,10 @@ variable "alb_ingress_cidrs" {
   default = ["0.0.0.0/0"]
 }
 variable "alb_certificate_arn" {
+  type    = string
+  default = null
+}
+variable "app_domain" {
   type    = string
   default = null
 }

@@ -24,4 +24,5 @@ module "platform" {
   log_retention_days       = 30
   alarm_email              = var.alarm_email
   alb_certificate_arn      = var.alb_certificate_arn
+  app_domain               = var.app_domain
 }

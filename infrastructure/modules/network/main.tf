@@ -5,6 +5,11 @@ resource "aws_vpc" "this" {
   tags                 = { Name = "${var.name}-${var.environment}-vpc", Environment = var.environment, Project = var.name }
 }
 
+resource "aws_default_security_group" "this" {
+  vpc_id = aws_vpc.this.id
+  tags   = { Name = "${var.name}-${var.environment}-default-restricted", Environment = var.environment }
+}
+
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
   tags   = { Name = "${var.name}-${var.environment}-igw", Environment = var.environment }
@@ -15,7 +20,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   availability_zone       = var.availability_zones[count.index]
   cidr_block              = var.public_subnet_cidrs[count.index]
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
   tags                    = { Name = "${var.name}-${var.environment}-public-${count.index + 1}", Tier = "public", Environment = var.environment }
 }
 
@@ -91,4 +96,42 @@ resource "aws_route_table_association" "database" {
   count          = length(aws_subnet.database)
   subnet_id      = aws_subnet.database[count.index].id
   route_table_id = aws_route_table.database[count.index].id
+}
+
+resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
+  #checkov:skip=CKV_AWS_338:Bounded 7/14/30-day retention prevents excessive demo VPC flow log storage cost.
+  name              = "/${var.name}/${var.environment}/vpc-flow-logs"
+  retention_in_days = var.log_retention_days
+  kms_key_id        = var.kms_key_arn
+  tags              = { Project = var.name, Environment = var.environment }
+}
+
+resource "aws_iam_role" "vpc_flow_logs" {
+  name = "${var.name}-${var.environment}-vpc-flow-logs"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "vpc-flow-logs.amazonaws.com" } }]
+  })
+  tags = { Project = var.name, Environment = var.environment }
+}
+
+resource "aws_iam_role_policy" "vpc_flow_logs" {
+  name = "write-vpc-flow-logs"
+  role = aws_iam_role.vpc_flow_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogGroups", "logs:DescribeLogStreams"]
+      Resource = "${aws_cloudwatch_log_group.vpc_flow_logs.arn}:*"
+    }]
+  })
+}
+
+resource "aws_flow_log" "this" {
+  iam_role_arn    = aws_iam_role.vpc_flow_logs.arn
+  log_destination = aws_cloudwatch_log_group.vpc_flow_logs.arn
+  traffic_type    = "REJECT"
+  vpc_id          = aws_vpc.this.id
+  tags            = { Name = "${var.name}-${var.environment}-vpc-flow-logs", Environment = var.environment }
 }

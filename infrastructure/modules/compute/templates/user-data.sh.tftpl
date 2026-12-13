@@ -4,7 +4,7 @@ exec > >(tee -a /var/log/infraopsx-bootstrap.log | logger -t infraopsx-bootstrap
 
 REGION='${region}'
 ENVIRONMENT='${environment}'
-IMAGE_PARAMETER='${image_parameter_name}'
+IMAGE_URI='${app_image_uri}'
 APP_SECRET_ARN='${app_secret_arn}'
 MASTER_SECRET_ARN='${master_secret_arn}'
 DB_HOST='${db_host}'
@@ -13,13 +13,20 @@ DB_PORT='${db_port}'
 DB_USER='${db_user}'
 LOG_GROUP='${app_log_group_name}'
 
+if [[ -z "$IMAGE_URI" ]]; then
+  echo 'No immutable ECR image digest is configured on this launch template version (Stage 1 bootstrap).' >&2
+  exit 1
+fi
+[[ "$IMAGE_URI" == *.dkr.ecr."$REGION".amazonaws.com/*@sha256:* ]] || { echo 'IMAGE_URI must be an immutable ECR digest'; exit 1; }
+
 dnf install -y docker jq awscli-2
 systemctl enable --now docker
 install -d -m 0700 /run/infraopsx /run/infraopsx/docker-config
+install -d -m 0755 /etc/pki/infraopsx
+curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o /etc/pki/infraopsx/rds-global-bundle.pem
+chmod 0444 /etc/pki/infraopsx/rds-global-bundle.pem
 export DOCKER_CONFIG=/run/infraopsx/docker-config
 
-IMAGE_URI="$(aws ssm get-parameter --region "$REGION" --name "$IMAGE_PARAMETER" --query Parameter.Value --output text)"
-[[ "$IMAGE_URI" == *.dkr.ecr."$REGION".amazonaws.com/*@sha256:* ]] || { echo 'Image parameter must contain an immutable ECR digest'; exit 1; }
 SECRET_JSON="$(aws secretsmanager get-secret-value --region "$REGION" --secret-id "$APP_SECRET_ARN" --query SecretString --output text)"
 DB_PASSWORD="$(jq -er '.password' <<<"$SECRET_JSON")"
 DB_USER="$(jq -er '.username' <<<"$SECRET_JSON")"
@@ -38,10 +45,12 @@ chmod 0600 /run/infraopsx/admin.env
 unset MASTER_PASSWORD
 docker run --rm --network infraopsx --read-only --tmpfs /tmp:rw,noexec,nosuid,size=8m \
   --cap-drop ALL --security-opt no-new-privileges --env-file /run/infraopsx/admin.env \
+  -v /etc/pki/infraopsx/rds-global-bundle.pem:/etc/ssl/certs/rds-global-bundle.pem:ro \
+  -e NODE_EXTRA_CA_CERTS=/etc/ssl/certs/rds-global-bundle.pem \
   --log-driver none "$IMAGE_URI" node scripts/provision-db-user.js
 rm -f /run/infraopsx/admin.env
 
-printf 'NODE_ENV=production\nAPP_ENV=%s\nPORT=3000\nDB_HOST=%s\nDB_PORT=%s\nDB_NAME=%s\nDB_USER=%s\nDB_PASSWORD=%s\nDB_POOL_MAX=10\nLOG_LEVEL=info\nAPP_VERSION=%s\n' \
+printf 'NODE_ENV=production\nAPP_ENV=%s\nPORT=3000\nDB_HOST=%s\nDB_PORT=%s\nDB_NAME=%s\nDB_USER=%s\nDB_PASSWORD=%s\nDB_POOL_MAX=10\nLOG_LEVEL=info\nAPP_VERSION=%s\nNODE_EXTRA_CA_CERTS=/etc/ssl/certs/rds-global-bundle.pem\n' \
   "$ENVIRONMENT" "$DB_HOST" "$DB_PORT" "$DB_NAME" "$DB_USER" "$DB_PASSWORD" "$${IMAGE_URI##*@}" > /run/infraopsx/app.env
 unset DB_PASSWORD
 chmod 0600 /run/infraopsx/app.env
@@ -49,6 +58,7 @@ docker rm -f infraopsx-api >/dev/null 2>&1 || true
 docker run -d --name infraopsx-api --restart unless-stopped --network infraopsx \
   --publish 3000:3000 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m \
   --cap-drop ALL --security-opt no-new-privileges --pids-limit 100 --memory 384m --cpus 1 \
+  -v /etc/pki/infraopsx/rds-global-bundle.pem:/etc/ssl/certs/rds-global-bundle.pem:ro \
   --env-file /run/infraopsx/app.env \
   --log-driver awslogs --log-opt awslogs-region="$REGION" --log-opt awslogs-group="$LOG_GROUP" \
   --log-opt awslogs-create-group=false --log-opt awslogs-stream=$(hostname) \

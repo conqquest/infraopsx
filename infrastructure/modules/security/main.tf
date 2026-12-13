@@ -1,4 +1,5 @@
 resource "aws_security_group" "alb" {
+  #checkov:skip=CKV2_AWS_5:Attached to aws_lb.this in modules/compute/main.tf; module-scoped scan cannot resolve cross-module attachment.
   name        = "${var.name}-${var.environment}-alb"
   description = "Public HTTP and HTTPS ingress to the application load balancer"
   vpc_id      = var.vpc_id
@@ -7,6 +8,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "app" {
+  #checkov:skip=CKV2_AWS_5:Attached to aws_launch_template.this in modules/compute/main.tf; module-scoped scan cannot resolve cross-module attachment.
   name        = "${var.name}-${var.environment}-app"
   description = "Application traffic only from the load balancer"
   vpc_id      = var.vpc_id
@@ -15,6 +17,7 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_security_group" "database" {
+  #checkov:skip=CKV2_AWS_5:Attached to aws_db_instance.this in modules/database/main.tf; module-scoped scan cannot resolve cross-module attachment.
   name        = "${var.name}-${var.environment}-database"
   description = "PostgreSQL ingress from application instances only"
   vpc_id      = var.vpc_id
@@ -23,6 +26,7 @@ resource "aws_security_group" "database" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  #checkov:skip=CKV_AWS_260:Dev/Test allow demo HTTP ingress and Prod redirects 80 to 443; restrict alb_ingress_cidrs in tfvars for locked-down demos.
   for_each          = toset(var.alb_ingress_cidrs)
   security_group_id = aws_security_group.alb.id
   description       = "Public HTTP"
@@ -76,18 +80,6 @@ resource "aws_vpc_security_group_ingress_rule" "database_from_app" {
   ip_protocol                  = "tcp"
 }
 
-resource "aws_kms_key" "database" {
-  description             = "${var.name} ${var.environment} RDS encryption key"
-  enable_key_rotation     = true
-  deletion_window_in_days = 30
-  tags                    = { Name = "${var.name}-${var.environment}-rds", Environment = var.environment }
-}
-
-resource "aws_kms_alias" "database" {
-  name          = "alias/${var.name}-${var.environment}-rds"
-  target_key_id = aws_kms_key.database.key_id
-}
-
 resource "aws_iam_role" "instance" {
   name = "${var.name}-${var.environment}-ec2"
   assume_role_policy = jsonencode({
@@ -112,6 +104,6 @@ resource "aws_iam_role_policy" "logs" {
   role = aws_iam_role.instance.id
   policy = jsonencode({
     Version   = "2012-10-17",
-    Statement = [{ Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"], Resource = "arn:aws:logs:*:*:log-group:${var.app_log_group_name}:*" }]
+    Statement = [{ Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"], Resource = "arn:aws:logs:${var.region}:${var.aws_account_id}:log-group:${var.app_log_group_name}:*" }]
   })
 }

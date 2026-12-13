@@ -1,11 +1,12 @@
 variable "name" { type = string }
 variable "environment" { type = string }
-variable "region" { type = string }
 variable "vpc_cidr" { type = string }
 variable "availability_zones" { type = list(string) }
 variable "public_subnet_cidrs" { type = list(string) }
 variable "app_subnet_cidrs" { type = list(string) }
 variable "database_subnet_cidrs" { type = list(string) }
+variable "kms_key_arn" { type = string }
+variable "log_retention_days" { type = number }
 variable "nat_gateway_count" {
   type    = number
   default = 1

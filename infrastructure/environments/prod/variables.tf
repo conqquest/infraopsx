@@ -11,7 +11,10 @@ variable "environment" {
 
   }
 }
-variable "app_image_uri" { type = string }
+variable "app_image_uri" {
+  type    = string
+  default = null
+}
 variable "ami_id" { type = string }
 variable "aws_account_id" { type = string }
 variable "alarm_email" {
@@ -29,5 +32,13 @@ variable "alb_certificate_arn" {
     condition     = var.alb_certificate_arn != null && var.alb_certificate_arn != ""
     error_message = "Production requires an ACM certificate ARN so the ALB uses HTTPS."
 
+  }
+}
+variable "app_domain" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.app_domain != null && var.app_domain != "" && can(regex("^[a-z0-9.-]+\\.[a-z]{2,}$", var.app_domain))
+    error_message = "Production requires a custom DNS app_domain matching the ACM certificate for strict HTTPS validation."
   }
 }

@@ -87,6 +87,13 @@ describe('task API', () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
+  test('rejects null status on task update', async () => {
+    const { app, db } = makeApp();
+    const response = await request(app).put(`/api/tasks/${id}`).send({ status: null });
+    expect(response.status).toBe(400);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
   test('updates a task', async () => {
     const { app, db } = makeApp();
     db.query.mockResolvedValue({ rows: [{ ...row, status: 'done' }] });

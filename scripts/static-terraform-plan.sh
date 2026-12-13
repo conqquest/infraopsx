@@ -10,6 +10,7 @@ environment="$1"
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source_root="$repository_root/infrastructure/environments/$environment"
 temp_root="$(mktemp -d "${TMPDIR:-/tmp}/infraopsx-static-plan.XXXXXX")"
+trap 'rm -rf "$temp_root"' EXIT
 plan_root="$temp_root/infrastructure/environments/$environment"
 mkdir -p "$plan_root"
 cp -a "$repository_root/infrastructure/modules" "$temp_root/infrastructure/modules"

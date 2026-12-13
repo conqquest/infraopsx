@@ -1,7 +1,7 @@
 variable "name" { type = string }
 variable "environment" { type = string }
 variable "region" { type = string }
-variable "log_retention_days" { type = number }
+variable "kms_key_arn" { type = string }
 variable "alarm_email" {
   type    = string
   default = null

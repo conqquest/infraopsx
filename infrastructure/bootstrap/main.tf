@@ -1,4 +1,105 @@
+resource "aws_kms_key" "state" {
+  description             = "InfraOpsX Terraform remote state encryption key"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "EnableAccountRootAdministration"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      }
+    ]
+  })
+  tags = { Name = "infraopsx-terraform-state" }
+}
+
+resource "aws_kms_alias" "state" {
+  name          = "alias/infraopsx-terraform-state"
+  target_key_id = aws_kms_key.state.key_id
+}
+
+resource "aws_s3_bucket" "state_logs" {
+  #checkov:skip=CKV_AWS_18:Access log destination bucket does not log to itself.
+  #checkov:skip=CKV_AWS_144:Single-region academic state access logs do not require cross-region replication.
+  #checkov:skip=CKV_AWS_145:S3 Server Access Logging requires SSE-S3 (AES256) rather than SSE-KMS.
+  #checkov:skip=CKV2_AWS_62:State access log bucket does not require event notifications.
+  bucket = "${var.state_bucket_name}-logs"
+  tags   = { Name = "infraopsx-terraform-state-logs" }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "state_logs" {
+  bucket = aws_s3_bucket.state_logs.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "state_logs" {
+  bucket                  = aws_s3_bucket.state_logs.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "state_logs" {
+  bucket = aws_s3_bucket.state_logs.id
+  rule { object_ownership = "BucketOwnerEnforced" }
+}
+
+resource "aws_s3_bucket_versioning" "state_logs" {
+  bucket = aws_s3_bucket.state_logs.id
+  versioning_configuration { status = "Enabled" }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "state_logs" {
+  bucket = aws_s3_bucket.state_logs.id
+  rule {
+    id     = "expire-state-access-logs"
+    status = "Enabled"
+    filter {}
+    expiration { days = 30 }
+    noncurrent_version_expiration { noncurrent_days = 7 }
+    abort_incomplete_multipart_upload { days_after_initiation = 7 }
+  }
+  depends_on = [aws_s3_bucket_versioning.state_logs]
+}
+
+resource "aws_s3_bucket_policy" "state_logs" {
+  bucket = aws_s3_bucket.state_logs.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.state_logs.arn, "${aws_s3_bucket.state_logs.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+      {
+        Sid       = "AllowS3ServerAccessLogs"
+        Effect    = "Allow"
+        Principal = { Service = "logging.s3.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.state_logs.arn}/state-access/*"
+        Condition = { StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id } }
+      }
+    ]
+  })
+  depends_on = [aws_s3_bucket_public_access_block.state_logs]
+}
+
 resource "aws_s3_bucket" "state" {
+  #checkov:skip=CKV_AWS_144:Single-region ap-south-1 state bucket; versioning, KMS, and access logging protect state without cross-region replication cost.
+  #checkov:skip=CKV2_AWS_62:Event notifications are unnecessary when S3 access logging is enabled.
   bucket = var.state_bucket_name
   lifecycle { prevent_destroy = true }
   tags = { Name = "infraopsx-terraform-state" }
@@ -13,9 +114,32 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.state.arn
     }
+    bucket_key_enabled = true
   }
+}
+
+resource "aws_s3_bucket_logging" "state" {
+  bucket        = aws_s3_bucket.state.id
+  target_bucket = aws_s3_bucket.state_logs.id
+  target_prefix = "state-access/"
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "state" {
+  bucket = aws_s3_bucket.state.id
+  rule {
+    id     = "retain-recent-noncurrent-state-versions"
+    status = "Enabled"
+    filter {}
+    noncurrent_version_expiration {
+      newer_noncurrent_versions = 10
+      noncurrent_days           = 90
+    }
+    abort_incomplete_multipart_upload { days_after_initiation = 7 }
+  }
+  depends_on = [aws_s3_bucket_versioning.state]
 }
 
 resource "aws_s3_bucket_public_access_block" "state" {
@@ -59,8 +183,10 @@ resource "aws_iam_role" "github_deploy" {
       Principal = { Federated = aws_iam_openid_connect_provider.github.arn },
       Action    = "sts:AssumeRoleWithWebIdentity",
       Condition = {
-        StringEquals = { "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com" },
-        StringLike   = { "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:environment:${each.key}" }
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:environment:${each.key}"
+        }
       }
     }]
   })
@@ -76,10 +202,11 @@ resource "aws_iam_role_policy" "github_deploy" {
     Statement = [
       { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:CompleteLayerUpload", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart", "ecr:DescribeImages"], Resource = "arn:aws:ecr:${var.region}:${data.aws_caller_identity.current.account_id}:repository/infraopsx/${each.key}/api" },
-      { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:PutParameter"], Resource = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/app-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/stable-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/previous-stable-image"] },
+      { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:PutParameter"], Resource = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/stable-lt-version", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/previous-stable-lt-version", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/stable-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/previous-stable-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/deployment-history"] },
       { Effect = "Allow", Action = ["autoscaling:DescribeAutoScalingGroups", "autoscaling:DescribeInstanceRefreshes", "ec2:DescribeLaunchTemplateVersions", "ec2:DescribeLaunchTemplates", "ec2:DescribeInstances", "elasticloadbalancing:DescribeLoadBalancers", "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:DescribeTargetHealth"], Resource = "*" },
       { Effect = "Allow", Action = ["autoscaling:UpdateAutoScalingGroup", "autoscaling:StartInstanceRefresh"], Resource = "arn:aws:autoscaling:${var.region}:${data.aws_caller_identity.current.account_id}:autoScalingGroup:*:autoScalingGroupName/infraopsx-${each.key}-app" },
-      { Effect = "Allow", Action = ["ec2:CreateLaunchTemplateVersion"], Resource = "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:launch-template/*", Condition = { StringEquals = { "ec2:ResourceTag/Project" = "InfraOpsX", "ec2:ResourceTag/Environment" = each.key } } }
+      { Effect = "Allow", Action = ["ec2:CreateLaunchTemplateVersion"], Resource = "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:launch-template/*", Condition = { StringEquals = { "ec2:ResourceTag/Project" = ["infraopsx", "InfraOpsX"], "ec2:ResourceTag/Environment" = each.key } } },
+      { Effect = "Allow", Action = ["iam:PassRole"], Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/infraopsx-${each.key}-ec2", Condition = { StringEquals = { "iam:PassedToService" = "ec2.amazonaws.com" } } }
     ]
   })
 }

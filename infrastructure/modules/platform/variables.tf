@@ -23,11 +23,12 @@ variable "alb_ingress_cidrs" {
   default = ["0.0.0.0/0"]
 }
 variable "app_image_uri" {
-  description = "Initial ECR image URI pinned by SHA-256 digest; build and publish before applying."
+  description = "Optional initial ECR image URI pinned by SHA-256 digest; leave null for Stage 1 infrastructure provisioning."
   type        = string
+  default     = null
   validation {
-    condition     = can(regex("^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/.+@sha256:[0-9a-f]{64}$", var.app_image_uri))
-    error_message = "app_image_uri must be a private ECR image pinned by SHA-256 digest."
+    condition     = var.app_image_uri == null || can(regex("^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/.+@sha256:[0-9a-f]{64}$", var.app_image_uri))
+    error_message = "app_image_uri must be null or a private ECR image pinned by SHA-256 digest."
 
   }
 }
@@ -57,6 +58,10 @@ variable "cpu_threshold" {
   default = 75
 }
 variable "alb_certificate_arn" {
+  type    = string
+  default = null
+}
+variable "app_domain" {
   type    = string
   default = null
 }

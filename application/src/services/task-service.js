@@ -27,7 +27,7 @@ function validateInput(input, { partial = false } = {}) {
     output.description = input.description ?? '';
   }
   if (!partial || Object.hasOwn(input, 'status')) {
-    const status = input.status ?? 'todo';
+    const status = partial ? input.status : (input.status ?? 'todo');
     if (typeof status !== 'string' || !statuses.has(status)) throw new AppError(400, 'INVALID_STATUS', 'status must be todo, in_progress, or done');
     output.status = status;
   }

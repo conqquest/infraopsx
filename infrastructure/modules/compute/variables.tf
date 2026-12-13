@@ -1,6 +1,7 @@
 variable "name" { type = string }
 variable "environment" { type = string }
 variable "region" { type = string }
+variable "aws_account_id" { type = string }
 variable "ami_id" { type = string }
 variable "vpc_id" { type = string }
 variable "public_subnet_ids" { type = list(string) }
@@ -17,10 +18,12 @@ variable "health_check_grace_period" {
   default = 600
 }
 variable "app_log_group_name" { type = string }
-variable "image_parameter_name" {
-  description = "SSM parameter updated by deploy.sh; it contains an immutable ECR image URI, not a secret."
+variable "app_image_uri" {
+  description = "Optional initial immutable ECR image URI pinned by SHA-256 digest; leave null during Stage 1 bootstrap."
   type        = string
+  default     = null
 }
+variable "kms_key_arn" { type = string }
 variable "app_secret_arn" { type = string }
 variable "master_secret_arn" { type = string }
 variable "db_host" { type = string }
@@ -33,5 +36,10 @@ variable "db_user" {
 variable "certificate_arn" {
   type    = string
   default = null
+}
+variable "app_domain" {
+  description = "Custom DNS hostname matching certificate_arn for production HTTPS validation."
+  type        = string
+  default     = null
 }
 variable "ecr_repository_url" { type = string }

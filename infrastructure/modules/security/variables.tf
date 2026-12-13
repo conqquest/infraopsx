@@ -4,6 +4,12 @@ variable "name" {
 variable "environment" {
   type = string
 }
+variable "region" {
+  type = string
+}
+variable "aws_account_id" {
+  type = string
+}
 variable "vpc_id" {
   type = string
 }

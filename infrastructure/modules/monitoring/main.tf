@@ -1,6 +1,7 @@
 resource "aws_sns_topic" "alarms" {
-  name = "${var.name}-${var.environment}-alarms"
-  tags = { Project = var.name, Environment = var.environment }
+  name              = "${var.name}-${var.environment}-alarms"
+  kms_master_key_id = var.kms_key_arn
+  tags              = { Project = var.name, Environment = var.environment }
 }
 
 resource "aws_sns_topic_subscription" "email" {
@@ -15,6 +16,22 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
   alarm_description   = "ALB returned at least the configured 5XX count for two periods."
   namespace           = "AWS/ApplicationELB"
   metric_name         = "HTTPCode_ELB_5XX_Count"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = var.alb_5xx_threshold
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  dimensions          = { LoadBalancer = var.load_balancer_arn_suffix }
+  alarm_actions       = [aws_sns_topic.alarms.arn]
+  tags                = { Project = var.name, Environment = var.environment }
+}
+
+resource "aws_cloudwatch_metric_alarm" "target_5xx" {
+  alarm_name          = "${var.name}-${var.environment}-target-5xx"
+  alarm_description   = "Application targets returned at least the configured 5XX count for two periods."
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "HTTPCode_Target_5XX_Count"
   statistic           = "Sum"
   period              = 300
   evaluation_periods  = 2

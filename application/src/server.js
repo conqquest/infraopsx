@@ -28,6 +28,7 @@ async function shutdown(signal) {
       process.exitCode = 1;
     }
   });
+  server.closeIdleConnections?.();
 }
 
 process.on('SIGTERM', () => shutdown('SIGTERM'));

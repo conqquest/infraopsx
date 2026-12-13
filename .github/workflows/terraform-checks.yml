@@ -55,13 +55,13 @@ jobs:
         run: bash scripts/static-terraform-plan.sh "${{ matrix.environment }}"
       - name: Generate plan JSON
         working-directory: ${{ env.TF_PATH }}
-        run: terraform show -json /tmp/infraopsx-${{ matrix.environment }}.plan > /tmp/infraopsx-${{ matrix.environment }}.json
+        run: terraform show -json "${{ runner.temp }}/infraopsx-${{ matrix.environment }}.plan" > "${{ runner.temp }}/infraopsx-${{ matrix.environment }}.json"
       - name: Set up Infracost
         if: env.INFRACOST_API_KEY != ''
         uses: infracost/actions/setup@v3
       - name: Estimate infrastructure costs
         if: env.INFRACOST_API_KEY != ''
-        run: infracost breakdown --path "/tmp/infraopsx-${{ matrix.environment }}.json" --format table
+        run: infracost breakdown --path "${{ runner.temp }}/infraopsx-${{ matrix.environment }}.json" --format table
       - name: Record skipped cost estimate
         if: env.INFRACOST_API_KEY == ''
         run: "echo 'Infracost skipped: configure INFRACOST_API_KEY to enable an API-backed estimate.'"

@@ -2,7 +2,6 @@ output "api_url" { value = module.compute.load_balancer_url }
 output "ecr_repository_url" { value = module.registry.repository_url }
 output "autoscaling_group_name" { value = module.compute.autoscaling_group_name }
 output "launch_template_id" { value = module.compute.launch_template_id }
-output "image_parameter_name" { value = local.image_parameter }
 output "application_log_group_name" { value = aws_cloudwatch_log_group.application.name }
 output "alarm_topic_arn" { value = module.monitoring.alarm_topic_arn }
 output "database_endpoint" { value = module.database.address }

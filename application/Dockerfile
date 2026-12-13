@@ -7,7 +7,9 @@ RUN npm ci --omit=dev --ignore-scripts
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
-RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+  && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
 COPY --from=dependencies --chown=10001:10001 /app/node_modules ./node_modules
 COPY --chown=10001:10001 package.json ./package.json
 COPY --chown=10001:10001 src ./src

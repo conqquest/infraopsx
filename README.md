@@ -67,7 +67,6 @@ infrastructure/modules/  Reusable AWS infrastructure modules
 infrastructure/environments/{dev,test,prod}/ Independent roots and backend examples
 scripts/                 ASG digest deployment and rollback automation
 docs/                    Architecture, environment, security and operations evidence
-tests/                   Cross-component integration/infrastructure/security test notes
 tests/                   Reserved cross-component test structure
 ```
 

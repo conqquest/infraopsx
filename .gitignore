@@ -23,7 +23,12 @@ crash.log
 crash.*.log
 *.tfvars
 !*.tfvars.example
+backend.hcl
+!backend.hcl.example
 .terraform.lock.hcl.tmp
+
+# Atlantis server policy copy
+atlantis/repos.yaml
 
 # Local runtime and editor files
 .DS_Store

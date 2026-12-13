@@ -5,7 +5,12 @@ import pg from 'pg';
 import { config } from '../src/config/env.js';
 
 const { Pool } = pg;
-const pool = new Pool({ ...config.database, max: 1, connectionTimeoutMillis: 5000 });
+const pool = new Pool({
+  ...config.database,
+  max: 1,
+  connectionTimeoutMillis: 5000,
+  ssl: config.nodeEnv === 'production' ? { rejectUnauthorized: true } : undefined,
+});
 const migrationDir = fileURLToPath(new URL('../migrations/', import.meta.url));
 
 try {

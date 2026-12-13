@@ -1,1 +1,2 @@
-bucket = "replace-with-the-bootstrap-output-bucket-name"
+bucket     = "replace-with-the-bootstrap-output-bucket-name"
+# kms_key_id = "replace-with-the-bootstrap-output-state-kms-key-arn"
