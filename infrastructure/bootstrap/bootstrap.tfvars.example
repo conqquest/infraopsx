@@ -1,0 +1,3 @@
+region           = "ap-south-1"
+state_bucket_name = "replace-with-globally-unique-infraopsx-state-name"
+github_repository = "conqquest/infraopsx"

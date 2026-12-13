@@ -1,0 +1,56 @@
+#!/bin/bash
+set -Eeuo pipefail
+exec > >(tee -a /var/log/infraopsx-bootstrap.log | logger -t infraopsx-bootstrap) 2>&1
+
+REGION='${region}'
+ENVIRONMENT='${environment}'
+IMAGE_PARAMETER='${image_parameter_name}'
+APP_SECRET_ARN='${app_secret_arn}'
+MASTER_SECRET_ARN='${master_secret_arn}'
+DB_HOST='${db_host}'
+DB_NAME='${db_name}'
+DB_PORT='${db_port}'
+DB_USER='${db_user}'
+LOG_GROUP='${app_log_group_name}'
+
+dnf install -y docker jq awscli-2
+systemctl enable --now docker
+install -d -m 0700 /run/infraopsx /run/infraopsx/docker-config
+export DOCKER_CONFIG=/run/infraopsx/docker-config
+
+IMAGE_URI="$(aws ssm get-parameter --region "$REGION" --name "$IMAGE_PARAMETER" --query Parameter.Value --output text)"
+[[ "$IMAGE_URI" == *.dkr.ecr."$REGION".amazonaws.com/*@sha256:* ]] || { echo 'Image parameter must contain an immutable ECR digest'; exit 1; }
+SECRET_JSON="$(aws secretsmanager get-secret-value --region "$REGION" --secret-id "$APP_SECRET_ARN" --query SecretString --output text)"
+DB_PASSWORD="$(jq -er '.password' <<<"$SECRET_JSON")"
+DB_USER="$(jq -er '.username' <<<"$SECRET_JSON")"
+unset SECRET_JSON
+MASTER_SECRET="$(aws secretsmanager get-secret-value --region "$REGION" --secret-id "$MASTER_SECRET_ARN" --query SecretString --output text)"
+MASTER_USER="$(jq -er '.username' <<<"$MASTER_SECRET")"
+MASTER_PASSWORD="$(jq -er '.password' <<<"$MASTER_SECRET")"
+unset MASTER_SECRET
+
+# Create a restricted application login; database owner credentials stay on the host.
+docker pull postgres:17-alpine
+printf '%s\n' "SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', '$DB_USER', '$DB_PASSWORD') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$DB_USER')\gexec" \
+  "GRANT CONNECT ON DATABASE \"$DB_NAME\" TO \"$DB_USER\";" \
+  "GRANT USAGE, CREATE ON SCHEMA public TO \"$DB_USER\";" \
+  | docker run --rm -i -e PGPASSWORD="$MASTER_PASSWORD" postgres:17-alpine \
+      psql "host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$MASTER_USER sslmode=require" -v ON_ERROR_STOP=1
+unset MASTER_PASSWORD
+
+printf 'NODE_ENV=production\nAPP_ENV=%s\nPORT=3000\nDB_HOST=%s\nDB_PORT=%s\nDB_NAME=%s\nDB_USER=%s\nDB_PASSWORD=%s\nDB_POOL_MAX=10\nLOG_LEVEL=info\nAPP_VERSION=%s\n' \
+  "$ENVIRONMENT" "$DB_HOST" "$DB_PORT" "$DB_NAME" "$DB_USER" "$DB_PASSWORD" "$${IMAGE_URI##*@}" > /run/infraopsx/app.env
+unset DB_PASSWORD
+chmod 0600 /run/infraopsx/app.env
+
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${image_registry}"
+docker pull "$IMAGE_URI"
+docker network create infraopsx >/dev/null 2>&1 || true
+docker rm -f infraopsx-api >/dev/null 2>&1 || true
+docker run -d --name infraopsx-api --restart unless-stopped --network infraopsx \
+  --publish 3000:3000 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  --cap-drop ALL --security-opt no-new-privileges --pids-limit 100 --memory 384m --cpus 1 \
+  --env-file /run/infraopsx/app.env \
+  --log-driver awslogs --log-opt awslogs-region="$REGION" --log-opt awslogs-group="$LOG_GROUP" \
+  --log-opt awslogs-create-group=false --log-opt awslogs-stream=$(hostname) \
+  "$IMAGE_URI" sh -c 'node scripts/migrate.js && exec node src/server.js'

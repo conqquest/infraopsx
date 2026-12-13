@@ -1,0 +1,5 @@
+# Replace with an existing private ECR image pinned to sha256 before planning/applying.
+app_image_uri = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/infraopsx/dev/api@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+ami_id = "ami-0123456789abcdef0"
+alarm_email = null
+alb_ingress_cidrs = ["0.0.0.0/0"]

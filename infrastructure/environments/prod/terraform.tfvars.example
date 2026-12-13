@@ -1,0 +1,5 @@
+app_image_uri = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/infraopsx/prod/api@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+ami_id = "ami-0123456789abcdef0"
+alarm_email = null
+alb_ingress_cidrs = ["0.0.0.0/0"]
+alb_certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/replace-me"
