@@ -8,30 +8,13 @@ permissions:
   id-token: write
 
 jobs:
-  verify-aws-identity:
-    if: github.ref == 'refs/heads/main'
+  inspect-oidc:
     runs-on: ubuntu-latest
     environment: dev
     timeout-minutes: 5
+    if: github.ref == 'refs/heads/main'
 
     steps:
-      - name: Authenticate with AWS using OIDC
-        uses: aws-actions/configure-aws-credentials@v6.3.1
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
-          role-session-name: InfraOpsX-OIDC-Test
-          role-duration-seconds: 900
-          inline-session-policy: >-
-            {
-              "Version": "2012-10-17",
-              "Statement": [{
-                "Effect": "Allow",
-                "Action": "sts:GetCallerIdentity",
-                "Resource": "*"
-              }]
-            }
       - name: Inspect OIDC claims
         run: |
           python3 - <<'PY'
@@ -43,21 +26,19 @@ jobs:
           url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
           url += "&audience=sts.amazonaws.com"
 
-          request = urllib.request.Request(
-              url,
-              headers={
-                  "Authorization": "Bearer " + os.environ[
-                      "ACTIONS_ID_TOKEN_REQUEST_TOKEN"
-                  ]
-              }
-          )
+          req = urllib.request.Request(url, headers={
+              "Authorization": "Bearer " +
+              os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          })
 
-          with urllib.request.urlopen(request) as response:
+          with urllib.request.urlopen(req) as response:
               token = json.load(response)["value"]
 
           payload = token.split(".")[1]
           payload += "=" * (-len(payload) % 4)
           claims = json.loads(base64.urlsafe_b64decode(payload))
+
+          print("========== OIDC CLAIMS ==========")
 
           for key in [
               "sub", "aud", "repository",
@@ -65,8 +46,6 @@ jobs:
               "environment", "ref"
           ]:
               print(f"{key}: {claims.get(key)}")
+
+          print("=================================")
           PY
-      - name: Verify AWS identity
-        run: |
-          aws sts get-caller-identity
-          echo "GitHub OIDC authentication successful!"
