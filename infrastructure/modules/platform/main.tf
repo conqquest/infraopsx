@@ -17,6 +17,41 @@ resource "aws_kms_key" "database" {
         Resource  = "*"
       },
       {
+        Sid    = "AllowAutoScalingServiceLinkedRole"
+        Effect = "Allow"
+
+        Principal = {
+          AWS = "arn:aws:iam::${var.aws_account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
+        }
+
+        Action = [
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:ReEncrypt*",
+          "kms:GenerateDataKey*",
+          "kms:DescribeKey"
+        ]
+
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowAutoScalingCreateGrant"
+        Effect = "Allow"
+
+        Principal = {
+          AWS = "arn:aws:iam::${var.aws_account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
+        }
+
+        Action   = "kms:CreateGrant"
+        Resource = "*"
+
+        Condition = {
+          Bool = {
+            "kms:GrantIsForAWSResource" = true
+          }
+        }
+      },
+      {
         Sid       = "AllowCloudWatchLogsEncryption"
         Effect    = "Allow"
         Principal = { Service = "logs.${var.region}.amazonaws.com" }

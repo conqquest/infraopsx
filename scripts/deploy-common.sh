@@ -260,17 +260,19 @@ infra_deploy_lt_version() {
     return 0
   fi
 
-  aws autoscaling update-auto-scaling-group --region "$AWS_REGION" --auto-scaling-group-name "$asg_name" \
-    --launch-template "LaunchTemplateId=$lt_id,Version=$target_lt_version" || return 1
-
   if (( max_size >= desired * 2 )); then
     prefs='{"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"SkipMatching":true,"AutoRollback":true}'
   else
     prefs='{"MinHealthyPercentage":50,"InstanceWarmup":300,"SkipMatching":true,"AutoRollback":true}'
   fi
 
-  refresh_id="$(aws autoscaling start-instance-refresh --region "$AWS_REGION" --auto-scaling-group-name "$asg_name" \
-    --preferences "$prefs" --query 'InstanceRefreshId' --output text)" || return 1
+  refresh_id="$(aws autoscaling start-instance-refresh \
+  --region "$AWS_REGION" \
+  --auto-scaling-group-name "$asg_name" \
+  --desired-configuration "LaunchTemplate={LaunchTemplateId=$lt_id,Version=$target_lt_version}" \
+  --preferences "$prefs" \
+  --query 'InstanceRefreshId' \
+  --output text)" || return 1
   infra_event 'instance_refresh.started' "$environment" "refresh=$refresh_id launch_template_version=$target_lt_version"
 
   while (( elapsed < REFRESH_TIMEOUT_SECONDS )); do
