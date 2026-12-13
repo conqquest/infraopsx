@@ -59,7 +59,7 @@ jobs:
       - name: Build container for scanning
         run: docker build --tag infraopsx-api:${GITHUB_SHA} ./application
       - name: Scan container with Trivy
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: infraopsx-api:${{ github.sha }}
           format: table

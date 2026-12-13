@@ -52,7 +52,7 @@ jobs:
         run: |
           docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA" ./application
       - name: Scan image before publishing
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ env.SOURCE_SHA }}
           format: table
@@ -109,7 +109,7 @@ jobs:
       - name: Build immutable source SHA image
         run: docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA" ./application
       - name: Scan image before publishing
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ env.SOURCE_SHA }}
           format: table
@@ -167,7 +167,7 @@ jobs:
       - name: Build immutable source SHA image
         run: docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA" ./application
       - name: Scan image before publishing
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ env.SOURCE_SHA }}
           format: table
