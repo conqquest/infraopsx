@@ -51,8 +51,8 @@ jobs:
             if output=$(aws ec2 run-instances \
               --launch-template LaunchTemplateId=lt-04c48f0dc0a78abe8,Version=7 \
               --subnet-id "$subnet" \
-              --min-count 1 \
-              --max-count 1 \
+              --count 1 \
+               \
               --dry-run 2>&1); then
               echo "Unexpected response"
               exit 1
