@@ -4,9 +4,9 @@ These procedures are evidence templates. A scenario is not marked passed until a
 
 | Scenario | Safe method | Current evidence/status |
 |---|---|---|
-| Application container failure | Compose dev profile: stop the API container and observe Compose health; restart it | Blocked: Docker daemon socket inaccessible |
-| Database connectivity failure | Use a disposable `*_test` database; stop only that test DB and call `/ready` | Blocked: Docker daemon and npm registry unavailable |
-| Failed health check | Build an isolated test image that returns non-200 from `/ready`; never push to Prod | Not run; Docker unavailable |
+| Application container failure | Compose smoke script stops/restarts API and validates readiness recovery | Passed locally; container and network removed, named volume retained |
+| Database connectivity failure | Compose smoke script stops/restarts PostgreSQL and checks `/ready` returns 503 then recovers | Passed locally; named volume retained |
+| Failed health check | Stop the local PostgreSQL service and query API `/ready`, then restore the DB | Passed: returns 503 while DB is stopped and returns ready after DB restart; dedicated unhealthy-image rollout remains untested |
 | Failed deploy and rollback | Use a disposable Dev ASG and a deliberately unhealthy digest; inspect SSM stable/current values and Instance Refresh status | Not run; needs AWS approval, deployed Dev resources and cost approval |
 | EC2 termination and ASG recovery | Terminate one Dev instance only after explicit approval; verify replacement becomes healthy | Not run; AWS action is destructive and needs explicit approval |
 | Vulnerable image | Trivy scan an isolated old public base image; require a non-zero scanner result | CI scan is configured; scenario not run locally |

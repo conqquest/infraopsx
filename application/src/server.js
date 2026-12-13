@@ -21,10 +21,10 @@ async function shutdown(signal) {
     try {
       await pool.end();
       clearTimeout(forceExit);
-      if (error) { logger.error({ event: 'server.shutdown_failed', message: error.message }); process.exitCode = 1; }
+      if (error) { logger.error({ event: 'server.shutdown_failed', error_type: error.name }); process.exitCode = 1; }
       else logger.info({ event: 'server.stopped' });
     } catch (poolError) {
-      logger.error({ event: 'server.database_shutdown_failed', message: poolError.message });
+      logger.error({ event: 'server.database_shutdown_failed', error_type: poolError.name });
       process.exitCode = 1;
     }
   });

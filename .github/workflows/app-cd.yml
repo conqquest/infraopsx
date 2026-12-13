@@ -1,7 +1,9 @@
 name: Application CD
 
 on:
-  push:
+  workflow_run:
+    workflows: [Application CI]
+    types: [completed]
     branches: [main]
 
 permissions:
@@ -15,6 +17,7 @@ jobs:
   deploy-dev:
     name: Build, scan, and deploy Dev
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     environment: dev
     permissions:
       contents: read
@@ -25,10 +28,13 @@ jobs:
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       ECR_REPOSITORY: infraopsx/dev/api
       DEPLOY_LOG_PATH: ${{ runner.temp }}/infraopsx-dev-deployment.jsonl
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     outputs:
       image_uri: ${{ steps.image.outputs.image_uri }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
       - name: Configure short-lived AWS credentials with OIDC
         uses: aws-actions/configure-aws-credentials@v6.3.1
         with:
@@ -39,15 +45,15 @@ jobs:
       - name: Verify AWS account and publish identity
         run: |
           test "$(aws sts get-caller-identity --query Account --output text)" = "$AWS_ACCOUNT_ID"
-          echo "sha256=$GITHUB_SHA"
+          echo "sha256=$SOURCE_SHA"
       - uses: aws-actions/amazon-ecr-login@v2
       - name: Build immutable source SHA image
         run: |
-          docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$GITHUB_SHA" ./application
+          docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA" ./application
       - name: Scan image before publishing
         uses: aquasecurity/trivy-action@0.33.1
         with:
-          image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ github.sha }}
+          image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ env.SOURCE_SHA }}
           format: table
           severity: HIGH,CRITICAL
           vuln-type: os,library
@@ -56,9 +62,9 @@ jobs:
       - name: Push and resolve immutable digest
         id: image
         run: |
-          image_tag="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$GITHUB_SHA"
+          image_tag="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA"
           docker push "$image_tag"
-          digest="$(aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=sha-$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)"
+          digest="$(aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=sha-$SOURCE_SHA" --query 'imageDetails[0].imageDigest' --output text)"
           echo "image_uri=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
       - name: Roll out to Dev and validate health
         run: bash scripts/deploy.sh dev '${{ steps.image.outputs.image_uri }}'
@@ -74,6 +80,7 @@ jobs:
     name: Build, scan, and deploy Test
     needs: deploy-dev
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     environment: test
     permissions:
       contents: read
@@ -84,8 +91,11 @@ jobs:
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       ECR_REPOSITORY: infraopsx/test/api
       DEPLOY_LOG_PATH: ${{ runner.temp }}/infraopsx-test-deployment.jsonl
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
       - uses: aws-actions/configure-aws-credentials@v6.3.1
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
@@ -94,11 +104,11 @@ jobs:
           role-session-name: InfraOpsXTest-${{ github.run_id }}
       - uses: aws-actions/amazon-ecr-login@v2
       - name: Build immutable source SHA image
-        run: docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$GITHUB_SHA" ./application
+        run: docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA" ./application
       - name: Scan image before publishing
         uses: aquasecurity/trivy-action@0.33.1
         with:
-          image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ github.sha }}
+          image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ env.SOURCE_SHA }}
           format: table
           severity: HIGH,CRITICAL
           vuln-type: os,library
@@ -107,9 +117,9 @@ jobs:
       - name: Push and resolve immutable digest
         id: image
         run: |
-          image_tag="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$GITHUB_SHA"
+          image_tag="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA"
           docker push "$image_tag"
-          digest="$(aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=sha-$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)"
+          digest="$(aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=sha-$SOURCE_SHA" --query 'imageDetails[0].imageDigest' --output text)"
           echo "image_uri=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
       - name: Roll out to Test and validate health
         run: bash scripts/deploy.sh test '${{ steps.image.outputs.image_uri }}'
@@ -125,6 +135,7 @@ jobs:
     name: Build, scan, and deploy Prod (protected environment)
     needs: deploy-test
     runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     environment: prod
     permissions:
       contents: read
@@ -136,8 +147,11 @@ jobs:
       ECR_REPOSITORY: infraopsx/prod/api
       DEPLOY_LOG_PATH: ${{ runner.temp }}/infraopsx-prod-deployment.jsonl
       PRODUCTION_DEPLOYMENT_APPROVED: 'true'
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
       - uses: aws-actions/configure-aws-credentials@v6.3.1
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
@@ -146,11 +160,11 @@ jobs:
           role-session-name: InfraOpsXProd-${{ github.run_id }}
       - uses: aws-actions/amazon-ecr-login@v2
       - name: Build immutable source SHA image
-        run: docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$GITHUB_SHA" ./application
+        run: docker build --pull --tag "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA" ./application
       - name: Scan image before publishing
         uses: aquasecurity/trivy-action@0.33.1
         with:
-          image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ github.sha }}
+          image-ref: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_REPOSITORY }}:sha-${{ env.SOURCE_SHA }}
           format: table
           severity: HIGH,CRITICAL
           vuln-type: os,library
@@ -159,9 +173,9 @@ jobs:
       - name: Push and resolve immutable digest
         id: image
         run: |
-          image_tag="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$GITHUB_SHA"
+          image_tag="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:sha-$SOURCE_SHA"
           docker push "$image_tag"
-          digest="$(aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=sha-$GITHUB_SHA" --query 'imageDetails[0].imageDigest' --output text)"
+          digest="$(aws ecr describe-images --region "$AWS_REGION" --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=sha-$SOURCE_SHA" --query 'imageDetails[0].imageDigest' --output text)"
           echo "image_uri=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
       - name: Roll out to Prod and validate health
         run: bash scripts/deploy.sh prod '${{ steps.image.outputs.image_uri }}'

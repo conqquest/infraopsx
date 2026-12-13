@@ -2,6 +2,7 @@ import request from 'supertest';
 import pino from 'pino';
 import { describe, expect, jest, test } from '@jest/globals';
 import { createApp } from '../../src/app.js';
+import { errorHandler } from '../../src/utils/errors.js';
 
 const id = 'b2db1817-8dd7-4be0-8d18-7448248ccb59';
 const row = { id, title: 'Provision dev VPC', description: '', status: 'todo', created_at: '2026-12-13T00:00:00Z', updated_at: '2026-12-13T00:00:00Z' };
@@ -13,6 +14,14 @@ function makeApp() {
 }
 
 describe('operational endpoints', () => {
+  test('does not log exception messages that may contain connection details', () => {
+    const logger = { error: jest.fn() };
+    const response = { app: { locals: { logger } }, status: jest.fn().mockReturnThis(), json: jest.fn() };
+    errorHandler(new Error('password=do-not-log'), {}, response, () => {});
+    expect(logger.error).toHaveBeenCalledWith({ event: 'request.failed', code: 'INTERNAL_ERROR', error_type: 'Error' });
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('do-not-log');
+  });
+
   test('reports liveness without a database query', async () => {
     const { app, db } = makeApp();
     const response = await request(app).get('/health');

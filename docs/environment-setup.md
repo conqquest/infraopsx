@@ -68,7 +68,7 @@ docker info
 docker run --rm hello-world
 ```
 
-No socket permissions or group membership were changed from this project session.
+No socket permissions or group membership were changed from this project session. Later, the Compose stack was run through an explicitly approved elevated execution: image build, API/DB health, CRUD, outage/recovery and PostgreSQL integration passed. Ordinary commands in the restricted session still cannot reach the socket.
 
 ## AWS CLI v1 to v2 migration plan
 

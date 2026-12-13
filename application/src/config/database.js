@@ -11,5 +11,5 @@ export const pool = new Pool({
   ssl: config.nodeEnv === 'production' ? { rejectUnauthorized: true } : undefined,
 });
 pool.on('error', (error) => {
-  console.error(JSON.stringify({ level: 'error', event: 'db.idle_client_error', error: error.message }));
+  console.error(JSON.stringify({ level: 'error', event: 'db.idle_client_error', error_type: error.name, code: error.code }));
 });

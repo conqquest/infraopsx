@@ -10,7 +10,7 @@ export function errorHandler(error, _req, res, _next) {
   const status = Number.isInteger(error.status) ? error.status : 500;
   const code = error.code ?? 'INTERNAL_ERROR';
   if (status >= 500) {
-    res.app.locals.logger.error({ event: 'request.failed', code, message: error.message });
+    res.app.locals.logger.error({ event: 'request.failed', code, error_type: error.name });
   }
   res.status(status).json({ error: { code, message: status >= 500 ? 'An unexpected error occurred' : error.message } });
 }

@@ -23,7 +23,7 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       APP_ENV: local-compose
       PORT: 3000
       DB_HOST: db

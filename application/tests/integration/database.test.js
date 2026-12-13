@@ -1,4 +1,5 @@
 import pg from 'pg';
+import pino from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { createApp } from '../../src/app.js';
@@ -21,7 +22,7 @@ integration('PostgreSQL-backed task API (isolated *_test database only)', () => 
       status VARCHAR(20) NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'done')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
-    app = createApp({ db, settings: { appEnv: 'integration-test', appVersion: 'test' }, log: { info() {}, error() {} } });
+    app = createApp({ db, settings: { appEnv: 'integration-test', appVersion: 'test' }, log: pino({ enabled: false }) });
   });
 
   afterAll(async () => {

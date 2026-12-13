@@ -5,11 +5,12 @@
 - No AWS credentials, database password, or webhook token is stored in Git.
 - GitHub Actions authenticates through short-lived OIDC roles; each role trust policy is restricted to the exact `conqquest/infraopsx` repository and GitHub Environment subject.
 - ECR images use immutable `sha-<commit>` tags and are deployed using their SHA-256 digest.
-- Gitleaks scans repository history in CI. Trivy scans the built container and blocks HIGH/CRITICAL fixed or unfixed findings according to the configured threshold (`ignore-unfixed: true` means unfixable findings are reported but not failed).
+- Gitleaks scans repository history in CI. Trivy scans the built container and blocks fixable HIGH/CRITICAL findings (`ignore-unfixed: true` excludes vulnerabilities for which no fix is available).
 - Checkov and TFLint are blocking Terraform checks in CI and Atlantis plan workflows.
 - EC2 IAM is scoped to the environment ECR repository, Secrets Manager secrets, one image SSM parameter, and its application log group. GitHub deployment roles are scoped to one environment's ECR, SSM parameters, ASG and launch templates.
 - RDS is private and encrypted. RDS master credentials are managed by RDS in Secrets Manager. A generated app password is held by a separate Secrets Manager secret; Terraform state therefore contains the generated value and must be protected as sensitive data.
 - Application containers are non-root, read-only, cap-dropped, resource-limited, and do not receive admin database credentials. EC2 uses IMDSv2 with hop limit one.
+- The EC2 instance profile can read the RDS master secret during bootstrap to create the restricted application DB role. The password is passed only to a short-lived provisioning container via a tmpfs env file, but a compromised host/SSM administrator can still retrieve it. A hardened deployment should move this one-time provisioning step to a separate short-lived bootstrap identity and then remove master-secret access from the serving-instance role.
 - State S3 bucket has versioning, AES-256 server-side encryption, public-access blocks, bucket-owner enforced ownership, and a deny-insecure-transport policy.
 
 ## Configuration still required

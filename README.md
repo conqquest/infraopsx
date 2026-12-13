@@ -10,17 +10,17 @@ InfraOpsX is a solo-developed academic project that demonstrates a production-in
 
 | Phase | Status | Evidence |
 |---|---|---|
-| B — API | Tested | Node 22 lint and 11 unit tests pass; PostgreSQL integration test is skipped without a dedicated test DB. [Results](docs/test-results/results.md) |
-| C — Docker | Blocked | Dockerfiles and Compose are implemented; Engine access is denied in the current session, so image/Compose tests did not run. |
-| D — AWS infrastructure | Implemented | Reusable network/security/compute/database/registry/monitoring modules and Dev/Test/Prod roots; no AWS apply. |
-| E — Remote state | Implemented | S3 versioned backend design with native S3 lockfile (`use_lockfile`); bootstrap and recovery guidance documented. |
-| F — ECR | Implemented | Private encrypted/scanned immutable ECR repository and lifecycle configuration in Terraform. |
+| B — API | Tested | Node 22 clean install, lint, 12 unit tests, PostgreSQL integration test and npm audit (0 advisories). [Results](docs/test-results/results.md) |
+| C — Docker | Tested | Multi-stage image built; Compose health, endpoints, CRUD, API/DB outage recovery and PostgreSQL integration passed. Named volume retained. |
+| D — AWS infrastructure | Tested | All four Terraform roots validate; isolated no-refresh example plans report Dev/Test 58 adds each and Prod 62 adds; no AWS state or apply. |
+| E — Remote state | Tested | S3 backend/lock configuration validates; native S3 lockfile selected; no S3 backend has been created or contacted. |
+| F — ECR | Tested | Registry module is included in all three static plans; no ECR repository/image was created or published. |
 | G — GitHub Actions | Implemented | CI, Terraform checks, and staged OIDC CD workflows added; GitHub-hosted execution not available locally. |
 | H — Atlantis | Implemented | Projects, policy workflow and solo-governance documentation added; no Atlantis server/webhook configured. |
 | I — DevSecOps | Implemented | Gitleaks, Trivy, Checkov, OIDC, Secrets Manager and scoped IAM configured; scanners not run locally. |
 | J — Deployment/rollback | Implemented | Digest-pinned ASG/Instance Refresh scripts and health checks added; AWS integration and failure rollback not run. |
 | K — Monitoring | Implemented | CloudWatch dashboard, log group, alarms and optional SNS email subscription configured. |
-| L — Reliability tests | In progress | Test matrix and safe scenarios documented; only local unit/lint/syntax checks ran so far. |
+| L — Reliability tests | In progress | Local Compose API/DB outage and recovery scenarios pass; AWS rollout, ASG, scanner and monitoring failure tests remain pending. |
 | M — Documentation/demo | Implemented | Architecture, operations, security, costs, test evidence and viva/demo material documented. |
 
 “Implemented” means configuration/code exists; it does not assert that an AWS or hosted CI integration has been exercised. See the [verification record](docs/test-results/results.md) for actual outcomes and blockers.
@@ -67,6 +67,7 @@ infrastructure/modules/  Reusable AWS infrastructure modules
 infrastructure/environments/{dev,test,prod}/ Independent roots and backend examples
 scripts/                 ASG digest deployment and rollback automation
 docs/                    Architecture, environment, security and operations evidence
+tests/                   Cross-component integration/infrastructure/security test notes
 tests/                   Reserved cross-component test structure
 ```
 
@@ -84,7 +85,7 @@ npm run test:unit
 npm run test:integration
 ```
 
-The integration suite requires a dedicated PostgreSQL database whose name ends in `_test`; it intentionally refuses other database names. To run the full local stack after Docker daemon access is available, follow [application/README.md](application/README.md) and use `docker compose up --build`. Compose binds PostgreSQL to loopback and persists data in a named volume.
+The integration suite requires a dedicated PostgreSQL database whose name ends in `_test`; it intentionally refuses other database names. To run the reproducible local build/health/CRUD/outage/integration checks, use `bash scripts/test-compose.sh`. It removes containers and the network on exit while preserving the named PostgreSQL volume. For an interactive stack, follow [application/README.md](application/README.md) and use `docker compose up --build`.
 
 ## API
 
@@ -132,7 +133,7 @@ Terraform configures application log retention, EC2/ALB/RDS dashboard metrics, a
 
 ## Security
 
-Private RDS subnet placement, segmented security groups, IMDSv2, non-root app container, encrypted database and secret storage, least-privilege scoped deployment roles, OIDC short-lived credentials, immutable ECR tags, image/secret/IaC scanning are represented in code. Terraform state may contain sensitive generated values and must be treated as secret; outputs suppress them. Details and limitations: [security controls](docs/security/controls.md).
+Private RDS subnet placement, segmented security groups, IMDSv2, non-root app container, encrypted database and secret storage, least-privilege scoped deployment roles, OIDC short-lived credentials, immutable ECR tags, image/secret/IaC scanning are represented in code. During initial boot, the EC2 profile can read the RDS master secret to create a restricted app DB role; the remaining host-level risk and a stronger separation option are documented in [security controls](docs/security/controls.md). Terraform state may contain sensitive generated values and must be treated as secret; outputs suppress them.
 
 ## Testing and evidence
 
@@ -142,7 +143,9 @@ Run unit checks with Node 22 as above. Docker, PostgreSQL-backed integration tes
 
 All environments configured as always-on AWS stacks can incur recurring charges, especially NAT gateways, ALBs and RDS. Review the [illustrative cost model](docs/cost/estimate.md) and AWS Pricing Calculator before any apply. No resource has been provisioned.
 
-Current external integration limitations: Docker daemon denied by session socket permissions; no AWS credentials/account configured; no GitHub repository secrets/environments/webhook; Atlantis server not deployed; AWS CLI v1 remains installed; local branch tracks `origin/master` while requested default is `main`, and remotes were intentionally left unchanged.
+For common setup and operations issues, see the [troubleshooting guide](docs/deployment/troubleshooting.md).
+
+Current external integration limitations: direct Docker API access in the restricted session is denied (the Compose suite passed through approved elevated execution; no group membership was changed); no AWS account/IAM role configured; no GitHub Environments or Atlantis webhook/server configured; AWS CLI v1 remains installed; local `main` tracks `origin/master`, and remotes were intentionally left unchanged.
 
 ## Faculty demonstration
 

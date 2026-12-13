@@ -52,8 +52,7 @@ jobs:
           framework: terraform
           soft_fail: false
       - name: Build a static plan with placeholder AWS credentials
-        working-directory: ${{ env.TF_PATH }}
-        run: terraform plan -refresh=false -lock=false -input=false -var-file=terraform.tfvars.example -out=/tmp/infraopsx-${{ matrix.environment }}.plan -no-color
+        run: bash scripts/static-terraform-plan.sh "${{ matrix.environment }}"
       - name: Generate plan JSON
         working-directory: ${{ env.TF_PATH }}
         run: terraform show -json /tmp/infraopsx-${{ matrix.environment }}.plan > /tmp/infraopsx-${{ matrix.environment }}.json
@@ -65,4 +64,4 @@ jobs:
         run: infracost breakdown --path "/tmp/infraopsx-${{ matrix.environment }}.json" --format table
       - name: Record skipped cost estimate
         if: env.INFRACOST_API_KEY == ''
-        run: echo 'Infracost skipped: configure INFRACOST_API_KEY to enable an API-backed estimate.'
+        run: "echo 'Infracost skipped: configure INFRACOST_API_KEY to enable an API-backed estimate.'"
