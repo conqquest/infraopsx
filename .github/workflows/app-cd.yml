@@ -28,7 +28,7 @@ jobs:
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       APP_DOMAIN: ${{ vars.DEV_APP_DOMAIN }}
       ECR_REPOSITORY: infraopsx/dev/api
-      DEPLOY_LOG_PATH: ${{ runner.temp }}/infraopsx-dev-deployment.jsonl
+      DEPLOY_LOG_PATH: ${{ github.workspace }}/infraopsx-dev-deployment.jsonl
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     outputs:
       image_uri: ${{ steps.image.outputs.image_uri }}
@@ -93,7 +93,7 @@ jobs:
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       APP_DOMAIN: ${{ vars.TEST_APP_DOMAIN }}
       ECR_REPOSITORY: infraopsx/test/api
-      DEPLOY_LOG_PATH: ${{ runner.temp }}/infraopsx-test-deployment.jsonl
+      DEPLOY_LOG_PATH: ${{ github.workspace }}/infraopsx-test-deployment.jsonl
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -150,7 +150,7 @@ jobs:
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       APP_DOMAIN: ${{ vars.PROD_APP_DOMAIN }}
       ECR_REPOSITORY: infraopsx/prod/api
-      DEPLOY_LOG_PATH: ${{ runner.temp }}/infraopsx-prod-deployment.jsonl
+      DEPLOY_LOG_PATH: ${{ github.workspace }}/infraopsx-prod-deployment.jsonl
       PRODUCTION_DEPLOYMENT_APPROVED: 'true'
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
