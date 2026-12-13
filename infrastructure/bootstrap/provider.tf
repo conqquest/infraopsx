@@ -58,3 +58,9 @@ provider "aws" {
 }
 
 data "aws_caller_identity" "current" {}
+
+variable "github_oidc_repository_subject" {
+  description = "Immutable GitHub repository identity for OIDC trust"
+  type        = string
+  default     = null
+}

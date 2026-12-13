@@ -194,7 +194,7 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub" = "repo:${local.github_repository_slug}:environment:${each.key}"
+          "token.actions.githubusercontent.com:sub" = "repo:${coalesce(var.github_oidc_repository_subject, local.github_repository_slug)}:environment:${each.key}"
         }
       }
     }]
