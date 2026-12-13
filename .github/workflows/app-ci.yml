@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
   security-events: write
-
+  pull-requests: read
 jobs:
   verify:
     name: API tests and security

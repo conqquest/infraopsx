@@ -1,0 +1,16 @@
+version: 3
+automerge: false
+parallel_plan: false
+parallel_apply: false
+
+projects:
+  - name: dev
+    dir: infrastructure/environments/dev
+    workspace: default
+    terraform_version: v1.16.0
+    autoplan:
+      enabled: true
+      when_modified:
+        - "*.tf"
+        - "*.tfvars*"
+        - "../../modules/**/*.tf"
