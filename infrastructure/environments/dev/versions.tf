@@ -15,3 +15,5 @@ provider "aws" {
   region = var.region
   default_tags { tags = { Project = "InfraOpsX", Environment = var.environment, ManagedBy = "Terraform" } }
 }
+
+# Atlantis automated PR planning demonstration
