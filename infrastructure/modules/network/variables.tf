@@ -12,5 +12,6 @@ variable "nat_gateway_count" {
   validation {
     condition     = var.nat_gateway_count >= 1 && var.nat_gateway_count <= length(var.availability_zones)
     error_message = "nat_gateway_count must be between one and the number of AZs."
+
   }
 }

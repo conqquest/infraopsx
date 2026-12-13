@@ -4,6 +4,7 @@ module "platform" {
   environment              = var.environment
   region                   = var.region
   ami_id                   = var.ami_id
+  aws_account_id           = var.aws_account_id
   app_image_uri            = var.app_image_uri
   vpc_cidr                 = "10.30.0.0/16"
   availability_zones       = ["ap-south-1a", "ap-south-1b"]

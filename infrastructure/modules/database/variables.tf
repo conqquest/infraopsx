@@ -7,6 +7,15 @@ variable "instance_class" { type = string }
 variable "multi_az" { type = bool }
 variable "backup_retention_days" { type = number }
 variable "deletion_protection" { type = bool }
-variable "database_name" { type = string, default = "infraopsx" }
-variable "master_username" { type = string, default = "infraopsx_admin" }
-variable "engine_version" { type = string, default = "16.8" }
+variable "database_name" {
+  type    = string
+  default = "infraopsx"
+}
+variable "master_username" {
+  type    = string
+  default = "infraopsx_admin"
+}
+variable "engine_version" {
+  type    = string
+  default = "16.8"
+}

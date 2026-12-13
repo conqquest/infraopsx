@@ -1,0 +1,68 @@
+name: Terraform checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [dev, test, prod]
+    env:
+      AWS_ACCESS_KEY_ID: local-plan-placeholder
+      AWS_SECRET_ACCESS_KEY: local-plan-placeholder
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_DEFAULT_REGION: ap-south-1
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      TF_PATH: infrastructure/environments/${{ matrix.environment }}
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.0
+          terraform_wrapper: false
+      - name: Check formatting
+        run: terraform fmt -check -recursive infrastructure
+      - name: Initialize without remote state
+        working-directory: ${{ env.TF_PATH }}
+        run: terraform init -backend=false -input=false -no-color
+      - name: Validate configuration
+        working-directory: ${{ env.TF_PATH }}
+        run: terraform validate -no-color
+      - uses: terraform-linters/setup-tflint@v4
+      - name: Lint Terraform
+        run: |
+          tflint --init --chdir="$TF_PATH"
+          tflint --chdir="$TF_PATH"
+      - name: Security scan with Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infrastructure
+          framework: terraform
+          soft_fail: false
+      - name: Build a static plan with placeholder AWS credentials
+        working-directory: ${{ env.TF_PATH }}
+        run: terraform plan -refresh=false -lock=false -input=false -var-file=terraform.tfvars.example -out=/tmp/infraopsx-${{ matrix.environment }}.plan -no-color
+      - name: Generate plan JSON
+        working-directory: ${{ env.TF_PATH }}
+        run: terraform show -json /tmp/infraopsx-${{ matrix.environment }}.plan > /tmp/infraopsx-${{ matrix.environment }}.json
+      - name: Set up Infracost
+        if: env.INFRACOST_API_KEY != ''
+        uses: infracost/actions/setup@v3
+      - name: Estimate infrastructure costs
+        if: env.INFRACOST_API_KEY != ''
+        run: infracost breakdown --path "/tmp/infraopsx-${{ matrix.environment }}.json" --format table
+      - name: Record skipped cost estimate
+        if: env.INFRACOST_API_KEY == ''
+        run: echo 'Infracost skipped: configure INFRACOST_API_KEY to enable an API-backed estimate.'

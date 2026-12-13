@@ -1,0 +1,8 @@
+repos:
+  - id: github.com/conqquest/infraopsx
+    branch: /main/
+    apply_requirements: [mergeable]
+    plan_requirements: [mergeable]
+    import_requirements: [mergeable]
+    allowed_overrides: []
+    allow_custom_workflows: true

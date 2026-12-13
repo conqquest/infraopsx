@@ -15,7 +15,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
     }
-    bucket_key_enabled = true
   }
 }
 
@@ -77,8 +76,8 @@ resource "aws_iam_role_policy" "github_deploy" {
     Statement = [
       { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:CompleteLayerUpload", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart", "ecr:DescribeImages"], Resource = "arn:aws:ecr:${var.region}:${data.aws_caller_identity.current.account_id}:repository/infraopsx/${each.key}/api" },
-      { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:PutParameter"], Resource = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/app-image" },
-      { Effect = "Allow", Action = ["autoscaling:DescribeAutoScalingGroups", "autoscaling:DescribeInstanceRefreshes", "ec2:DescribeLaunchTemplateVersions", "ec2:DescribeLaunchTemplates", "ec2:DescribeInstances"], Resource = "*" },
+      { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:PutParameter"], Resource = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/app-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/stable-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/previous-stable-image"] },
+      { Effect = "Allow", Action = ["autoscaling:DescribeAutoScalingGroups", "autoscaling:DescribeInstanceRefreshes", "ec2:DescribeLaunchTemplateVersions", "ec2:DescribeLaunchTemplates", "ec2:DescribeInstances", "elasticloadbalancing:DescribeLoadBalancers", "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:DescribeTargetHealth"], Resource = "*" },
       { Effect = "Allow", Action = ["autoscaling:UpdateAutoScalingGroup", "autoscaling:StartInstanceRefresh"], Resource = "arn:aws:autoscaling:${var.region}:${data.aws_caller_identity.current.account_id}:autoScalingGroup:*:autoScalingGroupName/infraopsx-${each.key}-app" },
       { Effect = "Allow", Action = ["ec2:CreateLaunchTemplateVersion"], Resource = "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:launch-template/*", Condition = { StringEquals = { "ec2:ResourceTag/Project" = "InfraOpsX", "ec2:ResourceTag/Environment" = each.key } } }
     ]

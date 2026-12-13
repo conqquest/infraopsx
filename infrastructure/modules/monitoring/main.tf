@@ -1,9 +1,3 @@
-resource "aws_cloudwatch_log_group" "application" {
-  name              = "/infraopsx/${var.environment}/application"
-  retention_in_days = var.log_retention_days
-  tags              = { Project = var.name, Environment = var.environment }
-}
-
 resource "aws_sns_topic" "alarms" {
   name = "${var.name}-${var.environment}-alarms"
   tags = { Project = var.name, Environment = var.environment }

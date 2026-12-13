@@ -1,0 +1,76 @@
+name: Application CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  verify:
+    name: API tests and security
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: infraopsx_test
+          POSTGRES_USER: infraopsx_test
+          POSTGRES_PASSWORD: ci-only-dummy-password
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U infraopsx_test -d infraopsx_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: 5432
+      TEST_DB_NAME: infraopsx_test
+      TEST_DB_USER: infraopsx_test
+      TEST_DB_PASSWORD: ci-only-dummy-password
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: application/package-lock.json
+      - name: Install dependencies
+        working-directory: application
+        run: npm ci
+      - name: Lint
+        working-directory: application
+        run: npm run lint
+      - name: Unit tests
+        working-directory: application
+        run: npm run test:unit -- --json --outputFile=../docs/test-results/jest-unit.json
+      - name: PostgreSQL integration tests
+        working-directory: application
+        run: npm run test:integration -- --json --outputFile=../docs/test-results/jest-integration.json
+      - name: Detect secrets with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build container for scanning
+        run: docker build --tag infraopsx-api:${GITHUB_SHA} ./application
+      - name: Scan container with Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: infraopsx-api:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          vuln-type: os,library
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Publish test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-test-results-${{ github.run_id }}
+          path: docs/test-results/jest-*.json
+          if-no-files-found: warn

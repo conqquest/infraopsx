@@ -12,7 +12,10 @@ variable "instance_type" { type = string }
 variable "min_size" { type = number }
 variable "desired_capacity" { type = number }
 variable "max_size" { type = number }
-variable "health_check_grace_period" { type = number, default = 180 }
+variable "health_check_grace_period" {
+  type    = number
+  default = 600
+}
 variable "app_log_group_name" { type = string }
 variable "image_parameter_name" {
   description = "SSM parameter updated by deploy.sh; it contains an immutable ECR image URI, not a secret."
@@ -23,6 +26,12 @@ variable "master_secret_arn" { type = string }
 variable "db_host" { type = string }
 variable "db_name" { type = string }
 variable "db_port" { type = number }
-variable "db_user" { type = string, default = "infraopsx_app" }
-variable "certificate_arn" { type = string, default = null }
+variable "db_user" {
+  type    = string
+  default = "infraopsx_app"
+}
+variable "certificate_arn" {
+  type    = string
+  default = null
+}
 variable "ecr_repository_url" { type = string }

@@ -1,4 +1,6 @@
 import request from 'supertest';
+import pino from 'pino';
+import { describe, expect, jest, test } from '@jest/globals';
 import { createApp } from '../../src/app.js';
 
 const id = 'b2db1817-8dd7-4be0-8d18-7448248ccb59';
@@ -6,7 +8,7 @@ const row = { id, title: 'Provision dev VPC', description: '', status: 'todo', c
 
 function makeApp() {
   const db = { query: jest.fn() };
-  const app = createApp({ db, log: { info() {}, error() {}, debug() {}, trace() {}, warn() {} }, settings: { appEnv: 'test', appVersion: 'test' } });
+  const app = createApp({ db, log: pino({ enabled: false }), settings: { appEnv: 'test', appVersion: 'test' } });
   return { app, db };
 }
 

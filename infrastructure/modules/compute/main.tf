@@ -126,7 +126,6 @@ resource "aws_autoscaling_group" "this" {
       skip_matching          = true
       auto_rollback          = true
     }
-    triggers = ["launch_template"]
   }
   tag {
     key                 = "Environment"

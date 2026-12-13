@@ -30,8 +30,12 @@ resource "aws_db_instance" "this" {
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
   performance_insights_enabled    = var.environment == "prod"
   skip_final_snapshot             = false
-  final_snapshot_identifier       = "${var.name}-${var.environment}-final"
+  final_snapshot_identifier       = "${var.name}-${var.environment}-final-${random_id.final_snapshot.hex}"
   tags                            = { Name = "${var.name}-${var.environment}-postgres", Environment = var.environment }
+}
+
+resource "random_id" "final_snapshot" {
+  byte_length = 4
 }
 
 resource "random_password" "application" {

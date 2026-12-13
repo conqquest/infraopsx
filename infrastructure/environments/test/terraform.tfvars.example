@@ -1,4 +1,5 @@
 app_image_uri = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/infraopsx/test/api@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 ami_id = "ami-0123456789abcdef0"
+aws_account_id = "123456789012"
 alarm_email = null
 alb_ingress_cidrs = ["0.0.0.0/0"]

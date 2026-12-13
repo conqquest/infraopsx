@@ -3,7 +3,11 @@ locals {
   image_parameter    = "/infraopsx/${var.environment}/app-image"
 }
 
-data "aws_caller_identity" "current" {}
+resource "aws_cloudwatch_log_group" "application" {
+  name              = local.app_log_group_name
+  retention_in_days = var.log_retention_days
+  tags              = { Project = var.name, Environment = var.environment }
+}
 
 module "network" {
   source                = "../network"
@@ -66,7 +70,7 @@ resource "aws_iam_role_policy" "instance_runtime" {
       { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:GetDownloadUrlForLayer", "ecr:BatchGetImage"], Resource = module.registry.repository_arn },
       { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = [module.database.application_secret_arn, module.database.master_secret_arn] },
       { Effect = "Allow", Action = ["kms:Decrypt"], Resource = module.security.database_kms_key_arn },
-      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${local.image_parameter}" }
+      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = "arn:aws:ssm:${var.region}:${var.aws_account_id}:parameter${local.image_parameter}" }
     ]
   })
 }
@@ -111,4 +115,5 @@ module "compute" {
   db_port               = module.database.port
   certificate_arn       = var.alb_certificate_arn
   ecr_repository_url    = module.registry.repository_url
+  depends_on            = [aws_cloudwatch_log_group.application]
 }

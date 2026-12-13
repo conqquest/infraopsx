@@ -1,0 +1,65 @@
+version: 3
+automerge: false
+parallel_plan: true
+parallel_apply: false
+projects:
+  - name: dev
+    dir: infrastructure/environments/dev
+    workspace: default
+    terraform_version: 1.16.0
+    workflow: infraopsx
+    apply_requirements: [mergeable]
+    autoplan:
+      enabled: true
+      when_modified:
+        - "*.tf"
+        - "*.tfvars"
+        - "*.tfvars.example"
+        - "../../modules/**/*.tf"
+        - "../../modules/**/*.tftpl"
+  - name: test
+    dir: infrastructure/environments/test
+    workspace: default
+    terraform_version: 1.16.0
+    workflow: infraopsx
+    apply_requirements: [mergeable]
+    autoplan:
+      enabled: true
+      when_modified:
+        - "*.tf"
+        - "*.tfvars"
+        - "*.tfvars.example"
+        - "../../modules/**/*.tf"
+        - "../../modules/**/*.tftpl"
+  - name: prod
+    dir: infrastructure/environments/prod
+    workspace: default
+    terraform_version: 1.16.0
+    workflow: infraopsx
+    apply_requirements: [mergeable]
+    autoplan:
+      enabled: true
+      when_modified:
+        - "*.tf"
+        - "*.tfvars"
+        - "*.tfvars.example"
+        - "../../modules/**/*.tf"
+        - "../../modules/**/*.tftpl"
+workflows:
+  infraopsx:
+    plan:
+      steps:
+        - run: tflint --init --chdir="$DIR"
+        - run: tflint --chdir="$DIR"
+        - run: checkov -d "$DIR" --quiet --framework terraform
+        - init:
+            extra_args: ["-backend-config=bucket=$TF_STATE_BUCKET"]
+        - plan:
+            extra_args: ["-input=false"]
+        - run: terraform show -json "$PLANFILE" > "$SHOWFILE"
+        - run: 'if [[ -n "${INFRACOST_API_KEY:-}" ]]; then infracost breakdown --path="$SHOWFILE" --format table; else echo "Infracost skipped: INFRACOST_API_KEY is not configured"; fi'
+    apply:
+      steps:
+        - init:
+            extra_args: ["-backend-config=bucket=$TF_STATE_BUCKET"]
+        - apply
