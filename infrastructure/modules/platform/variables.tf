@@ -65,3 +65,8 @@ variable "app_domain" {
   type    = string
   default = null
 }
+variable "enable_monitoring" {
+  description = "Provision CloudWatch dashboard, alarms, and SNS topic."
+  type        = bool
+  default     = true
+}

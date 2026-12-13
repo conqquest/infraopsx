@@ -22,9 +22,12 @@
 
 ## Deployment and operations
 
-- **Image digest is rejected:** verify image URI environment, repository path, Mumbai registry, and `@sha256:<64 lowercase hex>` digest.
-- **Instance Refresh does not converge:** inspect refresh status, ASG activity, instance bootstrap logs and target health. Confirm the AMI has Docker/AWS CLI v2 packages and the instance role can read only its expected SSM/Secrets Manager/ECR paths.
-- **`/ready` fails after rollout:** check RDS reachability, app-secret JSON fields, provisioning bootstrap logs and DB grants. Restore the previous stable digest through the rollback script after review.
+- **Image digest is rejected:** verify image URI environment (`dev`/`test`/`prod`), repository path (`infraopsx/<env>/api`), registry matching `AWS_REGION`, and `@sha256:<64 lowercase hex>` digest.
+- **Stage 1 ASG has 0 running instances:** expected when `app_image_uri = null`. Run Stage 2 (`app-cd.yml` or `scripts/deploy.sh`) to push an image to ECR and scale the ASG from `0` to `TargetDesiredCapacity`.
+- **Prod HTTPS validation fails (`APP_DOMAIN` missing or TLS mismatch):** set `PROD_APP_DOMAIN` / `APP_DOMAIN` to a DNS hostname matching the ACM certificate SAN. Never disable certificate verification (`curl -k`).
+- **AWS Organizations SCP explicit deny:** check `aws sts get-caller-identity` and verify the target AWS account is not restricted by an Organization Service Control Policy blocking EC2/RDS/S3/SSM.
+- **Instance Refresh does not converge:** inspect refresh status, ASG activity, instance bootstrap logs (`/var/log/infraopsx-bootstrap.log`), RDS CA bundle download, and target health. Confirm the AMI has Docker/AWS CLI v2 packages and the instance role can read its Secrets Manager/ECR paths.
+- **`/ready` fails after rollout:** check RDS reachability, `global-bundle.pem` TLS mount (`NODE_EXTRA_CA_CERTS`), app-secret JSON fields, provisioning bootstrap logs, and DB grants. Restore the previous stable Launch Template version through `scripts/rollback.sh` after review.
 - **SNS receives no alarm:** confirm the email subscription, alarm state/actions and SNS topic subscription confirmation. Do not change production thresholds to test; use Dev only with approval.
 
 Do not include credentials, full secret JSON, state files, or unredacted database errors in troubleshooting evidence.

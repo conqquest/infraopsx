@@ -1,4 +1,5 @@
 repos:
+  # Replace conqquest/infraopsx with your <github-owner>/<github-repo>.
   - id: github.com/conqquest/infraopsx
     branch: /main/
     apply_requirements: [mergeable]

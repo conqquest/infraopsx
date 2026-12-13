@@ -11,7 +11,7 @@
 7. Explain the dashboard/alarm/SNS design and cost model. Clearly label AWS portions as configuration-only until real account evidence exists.
 8. Show only genuine, sanitized outputs in `docs/test-results/` and screenshots in `docs/screenshots/`.
 
-No live AWS demonstration is currently available: there are no configured AWS credentials, resources or GitHub environments. Never imply a mock/static plan is an AWS deployment.
+No live AWS demonstration has been executed yet because the local AWS account is restricted by an Organization SCP; live AWS execution is handed off via [the friend AWS deployment guide](final-completion/FRIEND-AWS-DEPLOYMENT-GUIDE.md). Never imply a mock/static plan is an AWS deployment.
 
 ## Viva questions and concise answers
 
@@ -22,11 +22,11 @@ No live AWS demonstration is currently available: there are no configured AWS cr
 5. **Why distinguish `/health` and `/ready`?** Liveness asks whether the process is running; readiness checks whether it can serve requests using its database dependency.
 6. **Why GitHub OIDC?** It exchanges a constrained GitHub identity token for short-lived AWS credentials rather than storing permanent keys.
 7. **Why pin an image digest?** A digest identifies immutable image content, so rollout and rollback reference exact bytes.
-8. **How does deployment rollback work?** ASG Instance Refresh is configured for health-based rollback; scripts track stable image digests and validate ALB/API health.
-9. **Does rollback destroy infrastructure?** No; it restores the prior application image. Terraform destruction is separate and approval-gated.
+8. **How does deployment rollback work?** Each Launch Template version embeds its own immutable ECR digest in `UserData` (never a mutable runtime SSM pointer). ASG Instance Refresh enables `AutoRollback`, and `scripts/rollback.sh` restores and validates the previous stable Launch Template version.
+9. **Does rollback destroy infrastructure?** No; it restores the prior Launch Template version. Terraform destruction is separate and approval-gated.
 10. **Why ECR immutable tags and scanning?** Immutable SHA tags prevent replacement; scanning identifies known vulnerable package layers before deployment.
 11. **What does Atlantis add?** PR-scoped Terraform plans and policy checks, with apply tied to repository workflow and protected checks.
 12. **How is solo review handled?** Self-review is documented, with branch protection and required automation; it is not represented as independent peer review.
-13. **What is the largest cost driver?** Continuously running NAT gateways, then ALB/compute/database. Current estimate is a planning range and needs calculator verification.
-14. **Which tests have actually run?** See the dated verification record; unit/lint and syntax checks ran, while DB, Docker, AWS, scans and hosted workflows remain unavailable or not run.
+13. **What is the largest cost driver?** Continuously running NAT gateways, then ALB/compute/database/Public IPv4. Current estimate is a planning range and needs calculator verification.
+14. **Which tests have actually run?** Local lint, 13 Jest unit tests, Compose + PostgreSQL integration tests, `npm audit`, Gitleaks, Trivy, Checkov (`222/0/45`), TFLint, Terraform `fmt`/`validate`/Stage 1 static plans, and 7 mocked deploy/rollback scenarios passed locally; live AWS deployment and hosted GitHub Actions runs remain pending execution in an unrestricted AWS account.
 15. **How do you protect secrets in Terraform?** Outputs suppress values, but state may contain sensitive inputs and therefore needs encrypted, restricted, versioned storage and controlled recovery.

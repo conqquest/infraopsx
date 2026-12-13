@@ -23,7 +23,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      AWS_REGION: ap-south-1
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       APP_DOMAIN: ${{ vars.DEV_APP_DOMAIN }}
@@ -88,7 +88,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      AWS_REGION: ap-south-1
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       APP_DOMAIN: ${{ vars.TEST_APP_DOMAIN }}
@@ -145,7 +145,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      AWS_REGION: ap-south-1
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
       APP_DOMAIN: ${{ vars.PROD_APP_DOMAIN }}

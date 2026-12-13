@@ -1,2 +1,3 @@
 bucket     = "replace-with-the-bootstrap-output-bucket-name"
+region     = "ap-south-1"
 # kms_key_id = "replace-with-the-bootstrap-output-state-kms-key-arn"

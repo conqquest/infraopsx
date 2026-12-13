@@ -7,7 +7,7 @@ module "platform" {
   aws_account_id           = var.aws_account_id
   app_image_uri            = var.app_image_uri
   vpc_cidr                 = "10.10.0.0/16"
-  availability_zones       = ["ap-south-1a", "ap-south-1b"]
+  availability_zones       = length(var.availability_zones) > 0 ? var.availability_zones : ["${var.region}a", "${var.region}b"]
   public_subnet_cidrs      = ["10.10.0.0/24", "10.10.1.0/24"]
   app_subnet_cidrs         = ["10.10.10.0/24", "10.10.11.0/24"]
   database_subnet_cidrs    = ["10.10.20.0/24", "10.10.21.0/24"]
@@ -25,4 +25,5 @@ module "platform" {
   alarm_email              = var.alarm_email
   alb_certificate_arn      = var.alb_certificate_arn
   app_domain               = var.app_domain
+  enable_monitoring        = var.enable_monitoring
 }

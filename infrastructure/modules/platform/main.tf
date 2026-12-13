@@ -114,6 +114,7 @@ resource "aws_iam_role_policy" "instance_runtime" {
 }
 
 module "monitoring" {
+  count                    = var.enable_monitoring ? 1 : 0
   source                   = "../monitoring"
   name                     = var.name
   environment              = var.environment

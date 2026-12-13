@@ -72,8 +72,10 @@ if ! docker compose exec -T db psql -U "$DB_USER" -d postgres -tAc \
   "SELECT 1 FROM pg_database WHERE datname = 'infraopsx_test'" | grep -q 1; then
   docker compose exec -T db createdb -U "$DB_USER" infraopsx_test
 fi
-source "$HOME/.nvm/nvm.sh"
-nvm use 22 >/dev/null
+if [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+  source "$HOME/.nvm/nvm.sh"
+  nvm use 22 >/dev/null
+fi
 TEST_DB_HOST=127.0.0.1 TEST_DB_PORT="$DB_PORT" TEST_DB_NAME=infraopsx_test \
   TEST_DB_USER="$DB_USER" TEST_DB_PASSWORD="$DB_PASSWORD" \
   npm run test:integration -- --runInBand

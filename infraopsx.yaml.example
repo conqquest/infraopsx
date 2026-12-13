@@ -1,0 +1,46 @@
+# InfraOpsX configuration template (safe to commit — NEVER store secrets or AWS keys here)
+project:
+  name: infraopsx
+  region: ap-south-1
+  ami_id: ""
+
+aws:
+  # Supported: profile | sso | env | iam_role
+  auth_method: profile
+  profile: default
+  account_id: ""
+  state_bucket: ""
+
+github:
+  owner: your-github-username
+  repository: infraopsx
+  default_branch: main
+
+environments:
+  dev:
+    enabled: true
+    alb_ingress_cidrs:
+      - 0.0.0.0/0
+    alarm_email: null
+    domain: null
+    certificate_arn: null
+  test:
+    enabled: false
+    alb_ingress_cidrs:
+      - 0.0.0.0/0
+    alarm_email: null
+    domain: null
+    certificate_arn: null
+  prod:
+    enabled: false
+    alb_ingress_cidrs:
+      - 0.0.0.0/0
+    alarm_email: null
+    domain: api.example.com
+    certificate_arn: null
+
+deployment:
+  enable_atlantis: false
+  enable_monitoring: true
+  create_github_oidc_provider: true
+  existing_github_oidc_provider_arn: null

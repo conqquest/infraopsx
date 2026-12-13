@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parent
+CLI_DIR = REPO_ROOT / "cli"
+if str(CLI_DIR) not in sys.path:
+    sys.path.insert(0, str(CLI_DIR))
+
+from infraopsx_cli.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,5 +1,6 @@
 # Stage 1 provisioning: leave app_image_uri = null so Terraform creates VPC, RDS, ECR, ALB, and a 0-capacity ASG.
 # Stage 2 deployment (app-cd.yml or scripts/deploy.sh) pushes the image to ECR, embeds the digest in a Launch Template version, and scales the ASG.
+# region = "ap-south-1"
 app_image_uri = null
 ami_id = "ami-0123456789abcdef0"
 aws_account_id = "123456789012"

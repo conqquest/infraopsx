@@ -10,9 +10,17 @@ No AWS resources exist yet. This is an order-of-magnitude planning model, not a 
 | EC2 | Dev/Test `t3.micro`, Prod two `t3.small` | ≈ USD 46/month for instance hours, before EBS/monitoring |
 | ALB | Planning placeholder ~USD 0.0225/hour + capacity units | 3 ALBs ≈ USD 49 before traffic units |
 | RDS PostgreSQL | Two `db.t4g.micro`, one `db.t4g.small` Multi-AZ | ≈ USD 92/month instance hours, before storage/backup |
-| Other baseline | EBS, S3, logs, ECR, public IPv4, data transfer | variable; reserve USD 20–60+ |
+| Other baseline | EBS gp3 (~120 GB), Public IPv4 (10 IPs ≈ USD 36.50), EC2 detailed monitoring (~USD 8.40), KMS (4 CMKs ≈ USD 4), Secrets Manager (6 secrets ≈ USD 2.40), S3, CloudWatch logs/VPC flow logs, ECR, data transfer | reserve USD 60–90+ |
 
-**Planning envelope: roughly USD 370–410+ per month** for all environments continuously active at the stated placeholders. NAT alone is a material fixed charge. Rates are approximate Mumbai on-demand values cross-checked against current public price summaries; AWS's own VPC and RDS guidance confirms NAT hourly plus data processing and RDS instance-hour, storage, backup and data-transfer billing components. Verify exact Mumbai SKUs in the [AWS Pricing Calculator](https://calculator.aws/#/) immediately before review. [AWS VPC NAT pricing](https://aws.amazon.com/vpc/pricing/), [AWS RDS PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/), [Mumbai EC2 price summary](https://www.cloudfysystems.com/blog/aws-cloud-pricing-india-2026), and [Mumbai RDS price summary](https://wowsql.com/blog/aws-rds-mumbai-vs-baas). AWS prices and regional availability change.
+**Planning envelope: roughly USD 410–460+ per month** for all three environments continuously active at the stated placeholders. NAT alone is a material fixed charge. Rates are approximate Mumbai on-demand values cross-checked against current public price summaries; AWS's own VPC and RDS guidance confirms NAT hourly plus data processing and RDS instance-hour, storage, backup and data-transfer billing components. Verify exact regional SKUs in the [AWS Pricing Calculator](https://calculator.aws/#/) immediately before review. [AWS VPC NAT pricing](https://aws.amazon.com/vpc/pricing/), [AWS RDS PostgreSQL pricing](https://aws.amazon.com/rds/postgresql/pricing/), [Mumbai EC2 price summary](https://www.cloudfysystems.com/blog/aws-cloud-pricing-india-2026), and [Mumbai RDS price summary](https://wowsql.com/blog/aws-rds-mumbai-vs-baas). AWS prices and regional availability change.
+
+## Dev-only demonstration cost estimate
+
+For an independent single-account deployment, deploy **only `bootstrap` + `dev`** (leave `test` and `prod` unapplied):
+
+- **Bootstrap alone (continuous):** ~USD 1.05/month (1 KMS key + S3 state/logs buckets).
+- **Dev continuously active:** ~USD 70–85/month (1 NAT Gateway ~USD 41, 1 ALB ~USD 18, 3 Public IPv4s ~USD 11, `db.t4g.micro` ~USD 14, `t3.micro` ~USD 8, EBS/KMS/Secrets/Logs ~USD 8).
+- **Time-boxed 6-hour Dev demonstration window:** **~USD 1–3** for active hourly compute/NAT/ALB/RDS runtime (plus ~USD 1–2 minimum for KMS key waiting window and Secrets Manager monthly proration if destroyed immediately after). Always run `terraform destroy` on `dev` right after verification.
 
 ## Cost controls
 

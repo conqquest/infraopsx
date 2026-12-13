@@ -1,3 +1,7 @@
-region           = "ap-south-1"
+region            = "ap-south-1"
 state_bucket_name = "replace-with-globally-unique-infraopsx-state-name"
-github_repository = "conqquest/infraopsx"
+github_owner      = "replace-with-your-github-username-or-org"
+github_repo       = "infraopsx"
+# If your AWS account already has an OIDC provider for token.actions.githubusercontent.com, set:
+# create_github_oidc_provider       = false
+# existing_github_oidc_provider_arn = "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"

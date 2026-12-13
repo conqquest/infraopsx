@@ -30,6 +30,15 @@ backend.hcl
 # Atlantis server policy copy
 atlantis/repos.yaml
 
+# InfraOpsX CLI generated local configuration & Python caches
+infraopsx.yaml
+!infraopsx.yaml.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+cli/.venv/
+cli/*.egg-info/
+
 # Local runtime and editor files
 .DS_Store
 .idea/

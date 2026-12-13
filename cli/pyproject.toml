@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "infraopsx-cli"
+version = "1.0.0"
+description = "Universal one-command CLI for InfraOpsX multi-environment AWS provisioning"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+yaml = ["PyYAML>=6.0"]
+
+[project.scripts]
+infraopsx = "infraopsx_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["infraopsx_cli*"]
