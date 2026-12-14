@@ -17,5 +17,5 @@ variable "master_username" {
 }
 variable "engine_version" {
   type    = string
-  default = "16.8"
+  default = "16.16"
 }

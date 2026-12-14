@@ -10,7 +10,11 @@ export function createApp({ db, log = logger, settings = config }) {
   const app = express();
   app.disable('x-powered-by');
   app.locals.logger = log;
-  app.use(helmet());
+  const httpDemo = ['dev', 'local', 'local-compose'].includes(settings.appEnv);
+  app.use(helmet(httpDemo ? {
+    contentSecurityPolicy: { directives: { 'upgrade-insecure-requests': null } },
+    strictTransportSecurity: false,
+  } : {}));
   app.use(express.json({ limit: '32kb', strict: true }));
   app.use(pinoHttp({ logger: log, autoLogging: { ignore: (req) => req.url === '/health' } }));
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
@@ -24,6 +28,7 @@ export function createApp({ db, log = logger, settings = config }) {
   });
   app.get('/version', (_req, res) => res.json({ name: 'infraopsx-api', version: settings.appVersion, environment: settings.appEnv }));
   app.use('/api/tasks', taskRoutes(db));
+  app.use(express.static(new URL('./dashboard/', import.meta.url).pathname, { index: 'index.html' }));
   app.use(notFound);
   app.use(errorHandler);
   return app;

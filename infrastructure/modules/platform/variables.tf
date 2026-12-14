@@ -42,7 +42,7 @@ variable "db_backup_retention_days" { type = number }
 variable "db_deletion_protection" { type = bool }
 variable "db_engine_version" {
   type    = string
-  default = "16.8"
+  default = "16.16"
 }
 variable "log_retention_days" { type = number }
 variable "alarm_email" {

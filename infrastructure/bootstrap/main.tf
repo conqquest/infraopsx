@@ -194,7 +194,7 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub" = "repo:${local.github_repository_slug}:environment:${each.key}"
+          "token.actions.githubusercontent.com:sub" = "repo:${coalesce(var.github_oidc_repository_subject, local.github_repository_slug)}:environment:${each.key}"
         }
       }
     }]
@@ -210,7 +210,7 @@ resource "aws_iam_role_policy" "github_deploy" {
     Version = "2012-10-17",
     Statement = [
       { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
-      { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:CompleteLayerUpload", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart", "ecr:DescribeImages"], Resource = "arn:aws:ecr:${var.region}:${data.aws_caller_identity.current.account_id}:repository/infraopsx/${each.key}/api" },
+      { Effect = "Allow", Action = ["ecr:BatchGetImage", "ecr:BatchCheckLayerAvailability", "ecr:CompleteLayerUpload", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart", "ecr:DescribeImages"], Resource = "arn:aws:ecr:${var.region}:${data.aws_caller_identity.current.account_id}:repository/infraopsx/${each.key}/api" },
       { Effect = "Allow", Action = ["ssm:GetParameter", "ssm:PutParameter"], Resource = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/stable-lt-version", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/previous-stable-lt-version", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/stable-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/previous-stable-image", "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/infraopsx/${each.key}/deployment-history"] },
       { Effect = "Allow", Action = ["autoscaling:DescribeAutoScalingGroups", "autoscaling:DescribeInstanceRefreshes", "ec2:DescribeLaunchTemplateVersions", "ec2:DescribeLaunchTemplates", "ec2:DescribeInstances", "elasticloadbalancing:DescribeLoadBalancers", "elasticloadbalancing:DescribeTargetGroups", "elasticloadbalancing:DescribeTargetHealth"], Resource = "*" },
       { Effect = "Allow", Action = ["autoscaling:UpdateAutoScalingGroup", "autoscaling:StartInstanceRefresh"], Resource = "arn:aws:autoscaling:${var.region}:${data.aws_caller_identity.current.account_id}:autoScalingGroup:*:autoScalingGroupName/infraopsx-${each.key}-app" },

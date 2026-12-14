@@ -1,0 +1,65 @@
+name: AWS OIDC Authentication Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify-aws-identity:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 5
+
+    steps:
+      - name: Authenticate with AWS using OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-session-name: InfraOpsX-OIDC-Test
+          role-duration-seconds: 900
+          retry-max-attempts: 2
+          inline-session-policy: >-
+            {
+              "Version": "2012-10-17",
+              "Statement": [{
+                "Effect": "Allow",
+                "Action": [
+                  "sts:GetCallerIdentity",
+                  "ec2:RunInstances",
+                  "ec2:CreateTags",
+                  "iam:PassRole"
+                ],
+                "Resource": "*"
+              }]
+            }
+
+      - name: Verify AWS identity
+        run: |
+          aws sts get-caller-identity
+          echo "GitHub OIDC authentication successful!"
+
+      - name: Verify EC2 launch permissions
+        shell: bash
+        run: |
+          for subnet in subnet-097c7fccc13328e61 subnet-0acdc94ff15fca9b3; do
+            if output=$(aws ec2 run-instances \
+              --launch-template LaunchTemplateId=lt-04c48f0dc0a78abe8,Version=7 \
+              --subnet-id "$subnet" \
+              --count 1 \
+               \
+              --dry-run 2>&1); then
+              echo "Unexpected response"
+              exit 1
+            elif [[ "$output" == *"(DryRunOperation)"* ]]; then
+              echo "Launch authorization successful: $subnet"
+            else
+              echo "$output"
+              exit 1
+            fi
+          done

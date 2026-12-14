@@ -22,9 +22,9 @@ try {
   const client = await admin.connect();
   try {
     await client.query('SELECT pg_advisory_lock(781245190)');
-    const roleSql = await client.query("SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', $1, $2) WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = $1)", [process.env.APP_DB_USER, process.env.APP_DB_PASSWORD]);
+    const roleSql = await client.query("SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', $1::text, $2::text) WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = $1::text)", [process.env.APP_DB_USER, process.env.APP_DB_PASSWORD]);
     if (roleSql.rows[0]) await client.query(roleSql.rows[0].format);
-    const passwordSql = await client.query("SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', $1, $2)", [process.env.APP_DB_USER, process.env.APP_DB_PASSWORD]);
+    const passwordSql = await client.query("SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', $1::text, $2::text)", [process.env.APP_DB_USER, process.env.APP_DB_PASSWORD]);
     await client.query(passwordSql.rows[0].format);
 
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
@@ -44,11 +44,11 @@ try {
         throw error;
       }
     }
-    const connectSql = await client.query("SELECT format('GRANT CONNECT ON DATABASE %I TO %I', $1, $2)", [process.env.DB_NAME, process.env.APP_DB_USER]);
+    const connectSql = await client.query("SELECT format('GRANT CONNECT ON DATABASE %I TO %I', $1::text, $2::text)", [process.env.DB_NAME, process.env.APP_DB_USER]);
     await client.query(connectSql.rows[0].format);
-    const usageSql = await client.query("SELECT format('GRANT USAGE ON SCHEMA public TO %I', $1)", [process.env.APP_DB_USER]);
+    const usageSql = await client.query("SELECT format('GRANT USAGE ON SCHEMA public TO %I', $1::text)", [process.env.APP_DB_USER]);
     await client.query(usageSql.rows[0].format);
-    const dmlSql = await client.query("SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tasks TO %I', $1)", [process.env.APP_DB_USER]);
+    const dmlSql = await client.query("SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tasks TO %I', $1::text)", [process.env.APP_DB_USER]);
     await client.query(dmlSql.rows[0].format);
     await client.query('SELECT pg_advisory_unlock(781245190)');
   } finally {
